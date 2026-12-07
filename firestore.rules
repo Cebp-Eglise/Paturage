@@ -1,0 +1,45 @@
+rules_version = '2';
+// ============================================================
+// firestore.rules — Sécurité de la base de données
+// À coller dans Firebase > Firestore > Règles, puis Publier.
+// Public : peut LIRE les éléments publiés ; peut ENVOYER un
+// message ou une fiche visiteur (sans jamais les relire).
+// Administration : seuls les comptes listés dans /admins/{uid}.
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Contenu public (publié seulement)
+    match /annonces/{id}   { allow read: if resource.data.publie == true || estAdmin(); allow write: if estAdmin(); }
+    match /evenements/{id} { allow read: if resource.data.publie == true || estAdmin(); allow write: if estAdmin(); }
+    match /galerie/{id}    { allow read: if resource.data.publie == true || estAdmin(); allow write: if estAdmin(); }
+
+    // Messages et prières : le public envoie, seule l'administration lit
+    match /messages/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['type','nom','contact','message','creeLe','traite'])
+                    && request.resource.data.type in ['contact','priere']
+                    && request.resource.data.nom is string && request.resource.data.nom.size() <= 80
+                    && request.resource.data.message is string && request.resource.data.message.size() <= 2000;
+      allow read, update, delete: if estAdmin();
+    }
+
+    // Visiteurs : le public envoie (avec consentement), seule l'administration lit
+    match /visiteurs/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nom','telephone','dateVisite','culte','moyenContact','consentement','creeLe','traite'])
+                    && request.resource.data.consentement == true
+                    && request.resource.data.nom is string && request.resource.data.nom.size() <= 80;
+      allow read, update, delete: if estAdmin();
+    }
+
+    // Liste des administrateurs (créée à la main dans la console)
+    match /admins/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+
+    // Tout le reste est fermé
+    match /{document=**} { allow read, write: if false; }
+  }
+}

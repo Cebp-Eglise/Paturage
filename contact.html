@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact — Cité Évangélique Le Bon Pâturage</title>
+<link rel="icon" href="images/logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="entete"></div>
+<div class="titre-page"><h1>Contact</h1></div>
+<section class="bloc"><div class="conteneur">
+  <h2>Nous écrire</h2><div class="trait"></div>
+  <div class="a-completer" style="margin-bottom:16px">À compléter : adresse, téléphone et e-mail officiels de l'église.</div>
+  <form class="formulaire" id="f-contact" autocomplete="off">
+    <label for="type">Votre demande</label>
+    <select id="type" name="type"><option value="contact">Message général</option><option value="priere">Demande de prière</option></select>
+    <label for="nom">Nom</label><input id="nom" name="nom" maxlength="80" required>
+    <label for="contact">Téléphone ou e-mail (pour vous répondre)</label><input id="contact" name="contact" maxlength="120">
+    <label for="message">Message</label><textarea id="message" name="message" maxlength="2000" required></textarea>
+    <input class="piege" type="text" name="piege" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn" type="submit">Envoyer</button>
+    <div class="message"></div>
+  </form>
+</div></section>
+<div id="pied"></div>
+<script src="m-layout.js"></script>
+<script type="module" src="m-formulaires.js"></script>
+</body>
+</html>
