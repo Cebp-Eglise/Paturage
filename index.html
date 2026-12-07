@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cité Évangélique Le Bon Pâturage — Agréable Asile</title>
+<meta name="description" content="Cité Évangélique Le Bon Pâturage – Agréable Asile. Compassion, Amour, Enseignement. Annonces, cultes, activités et accueil des visiteurs.">
+<link rel="icon" href="images/logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="diaporama.css">
+</head>
+<body>
+<div id="entete"></div>
+
+<!-- ===== Bandeau d'accueil avec diaporama de photos ===== -->
+<header class="hero diapo" id="diapo">
+  <div class="slides" aria-hidden="false"></div>
+  <div class="voile"></div>
+  <div class="contenu">
+    <img class="grand-logo" src="images/logo.png" alt="Logo de l'église">
+    <h1>Cité Évangélique Le Bon Pâturage</h1>
+    <div class="devise">COMPASSION · AMOUR · ENSEIGNEMENT</div>
+    <p>Agréable Asile — soyez les bienvenus. Retrouvez nos annonces, nos cultes et nos activités.</p>
+    <div class="actions">
+      <a class="btn" href="visiteurs.html">Première visite ?</a>
+      <a class="btn-contour" href="cultes.html">Cultes et activités</a>
+    </div>
+  </div>
+  <button class="fleche prec" type="button" aria-label="Photo précédente">‹</button>
+  <button class="fleche suiv" type="button" aria-label="Photo suivante">›</button>
+  <div class="points" role="group" aria-label="Choisir une photo"></div>
+</header>
+
+<!-- ===== Valeurs ===== -->
+<section class="bloc"><div class="conteneur">
+  <h2>Qui nous sommes</h2><div class="trait"></div>
+  <div class="grille valeurs">
+    <div class="carte"><h3>Compassion</h3><p>Nous accueillons chacun tel qu'il est et marchons avec ceux qui souffrent.</p></div>
+    <div class="carte"><h3>Amour</h3><p>Une famille spirituelle où l'on prie, partage et s'entraide.</p></div>
+    <div class="carte"><h3>Enseignement</h3><p>La Parole de Dieu enseignée pour grandir dans la foi.</p></div>
+  </div>
+  <p class="voir-tout"><a href="apropos.html">En savoir plus sur l'église →</a></p>
+</div></section>
+
+<!-- ===== Annonces (lues dans Firebase) ===== -->
+<section class="bloc"><div class="conteneur">
+  <h2>Annonces et actualités</h2><div class="trait"></div>
+  <div class="grille" id="zone-annonces"><p class="vide">Chargement…</p></div>
+</div></section>
+
+<!-- ===== Prochains événements (3 maximum, lus dans Firebase) ===== -->
+<section class="bloc"><div class="conteneur">
+  <h2>Prochains événements</h2><div class="trait"></div>
+  <div class="grille" id="zone-evenements" data-limite="3"><p class="vide">Chargement…</p></div>
+  <p class="voir-tout"><a href="cultes.html">Voir tout le calendrier →</a></p>
+</div></section>
+
+<!-- ===== Nous rejoindre ===== -->
+<section class="bloc"><div class="conteneur">
+  <h2>Nous rejoindre</h2><div class="trait"></div>
+  <div class="grille">
+    <div class="carte"><h3>Cultes et activités</h3><p>Horaires, calendrier et événements ouverts au public.</p><p><a href="cultes.html"><b>Voir le calendrier →</b></a></p></div>
+    <div class="carte"><h3>Première visite ?</h3><p>Laissez-nous vos coordonnées pour que nous puissions vous accueillir.</p><p><a href="visiteurs.html"><b>Je suis visiteur →</b></a></p></div>
+    <div class="carte"><h3>Demande de prière</h3><p>Écrivez-nous : votre demande sera traitée avec respect.</p><p><a href="contact.html"><b>Nous écrire →</b></a></p></div>
+    <div class="carte"><h3>Photos et souvenirs</h3><p>Les moments forts de la vie de l'église.</p><p><a href="galerie.html"><b>Voir la galerie →</b></a></p></div>
+  </div>
+</div></section>
+
+<div id="pied"></div>
+<script src="m-layout.js"></script>
+<script type="module" src="m-annonces.js"></script>
+<script src="m-diaporama.js"></script>
+</body>
+</html>

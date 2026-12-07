@@ -1,0 +1,50 @@
+/* ============================================================
+   diaporama.css — Diaporama de photos de la page d'accueil
+   Chargé APRÈS style.css (uniquement par index.html).
+   ============================================================ */
+.diapo{position:relative;min-height:78vh;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0}
+.diapo .slides{position:absolute;inset:0}
+.diapo .slide{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
+.diapo .slide.actif{opacity:1}
+.diapo .slide img{width:100%;height:100%;object-fit:cover;transform:scale(1)}
+.diapo .slide.actif img{animation:zoom-lent 9s ease-out forwards}
+@keyframes zoom-lent{from{transform:scale(1)}to{transform:scale(1.09)}}
+
+/* Voile sombre : garde le texte lisible sur n'importe quelle photo */
+.diapo .voile{position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(20,13,8,.5),rgba(20,13,8,.78))}
+.diapo .contenu{position:relative;z-index:2;padding:64px 18px}
+
+/* Flèches et points */
+.diapo .fleche{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(232,197,71,.6);background:rgba(20,13,8,.45);color:var(--or);font-size:22px;cursor:pointer;display:none}
+.diapo .fleche:hover{background:var(--or);color:var(--noir)}
+.diapo .prec{left:14px}
+.diapo .suiv{right:14px}
+.diapo .points{position:absolute;bottom:16px;left:0;right:0;z-index:3;display:flex;justify-content:center;gap:9px}
+.diapo .point{width:10px;height:10px;border-radius:50%;border:1px solid var(--or);background:transparent;cursor:pointer;padding:0}
+.diapo .point.actif{background:var(--or)}
+.diapo.avec-photos .fleche{display:block}
+.diapo:not(.avec-photos) .points{display:none}
+.diapo :is(.fleche,.point):focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* Boutons de l'accueil */
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn-contour{display:inline-block;padding:10px 24px;border:2px solid var(--or);border-radius:30px;color:var(--or);font-weight:bold;font-size:15px}
+.btn-contour:hover{background:var(--or);color:var(--noir)}
+
+/* Trois valeurs */
+.valeurs .carte{text-align:center;border-top:3px solid var(--or)}
+.valeurs .carte h3{font-size:19px}
+
+/* Lien « voir tout » sous une liste */
+.voir-tout{margin-top:16px}
+.voir-tout a{font-weight:bold;color:var(--or2)}
+.voir-tout a:hover{text-decoration:underline}
+
+@media(max-width:600px){
+  .diapo{min-height:70vh}
+  .diapo .fleche{width:38px;height:38px;font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){
+  .diapo .slide{transition:none}
+  .diapo .slide.actif img{animation:none}
+}
