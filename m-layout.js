@@ -25,6 +25,6 @@
   var p=document.getElementById("pied");
   if(p){
     p.className="pied";
-    p.innerHTML='<b>CITÉ ÉVANGÉLIQUE LE BON PÂTURAGE – AGRÉABLE ASILE</b><br>Compassion · Amour · Enseignement<br>© '+new Date().getFullYear()+' · Site réalisé par Singandu Academia';
+    p.innerHTML='<b>CITÉ ÉVANGÉLIQUE LE BON PÂTURAGE – AGRÉABLE ASILE</b><br>Compassion · Amour · Enseignement<br>Bloc Kasavubu 1, avenue Kafaya · +243 974 105 575<br>© '+new Date().getFullYear()+' · Site réalisé par Singandu Academia';
   }
 })();
