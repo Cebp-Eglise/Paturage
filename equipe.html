@@ -1,20 +1,50 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Équipe pastorale — Cité Évangélique Le Bon Pâturage</title>
-<link rel="icon" href="images/logo.png">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div id="entete"></div>
-<div class="titre-page"><h1>Équipe pastorale</h1></div>
-<section class="bloc"><div class="conteneur">
-  <h2>Nos responsables</h2><div class="trait"></div>
-  <div class="a-completer">À compléter : présentation des responsables (nom, fonction, photo, courte présentation). La publication de chaque fiche sera faite après approbation de l'intéressé et de la direction.</div>
-</div></section>
-<div id="pied"></div>
-<script src="m-layout.js"></script>
-</body>
-</html>
+<!-- ========== 1) LOGO DANS L'EN-TÊTE ==========
+Remplace le texte/logo actuel du <header> par ceci (logo.png à la racine du dépôt) -->
+<a href="index.html" class="logo-lien" aria-label="Singandu Academia">
+  <img src="logo.png" alt="Singandu Academia" class="logo-img">
+</a>
+
+<!-- ========== 2) CSS : à coller dans ton fichier .css (ou dans <style>) ========== -->
+<style>
+.logo-img{height:40px;width:auto;display:block}
+.equipe{padding:56px 20px;background:#f4f8ff;text-align:center}
+.equipe h2{margin:0 0 6px;font-size:clamp(1.5rem,4vw,2.1rem);color:#0b3d91}
+.equipe .sous-titre{margin:0 0 32px;color:#4a5b78}
+.equipe-grille{display:grid;grid-template-columns:1fr;gap:20px;max-width:1000px;margin:0 auto}
+.resp-carte{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 20px rgba(11,61,145,.12);text-align:center;transition:transform .25s}
+.resp-carte:hover{transform:translateY(-4px)}
+.resp-carte img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;display:block}
+.resp-info{padding:16px 14px 20px}
+.resp-nom{margin:0;font-size:1.05rem;font-weight:700;color:#0b3d91}
+.resp-fonction{margin:6px 0 0;color:#4a5b78;font-size:.95rem}
+@media(min-width:720px){.equipe-grille{grid-template-columns:repeat(3,1fr)}}
+</style>
+
+<!-- ========== 3) SECTION À PLACER AVANT LE BAS DE PAGE ========== -->
+<section class="equipe" id="responsables">
+  <h2>Nos responsables</h2>
+  <p class="sous-titre">Ceux qui font avancer Singandu Academia</p>
+  <div class="equipe-grille">
+    <article class="resp-carte">
+      <img src="images/resp-nico.png" alt="Révérend Nico Titi Kalenga" loading="lazy">
+      <div class="resp-info">
+        <h3 class="resp-nom">Révérend Nico TITI KALENGA</h3>
+        <p class="resp-fonction">Trésorier</p>
+      </div>
+    </article>
+    <article class="resp-carte">
+      <img src="images/resp-eva.jpg" alt="Pasteur Eva Glaude Tshimbombo" loading="lazy">
+      <div class="resp-info">
+        <h3 class="resp-nom">Eva Glaude TSHIMBOMBO</h3>
+        <p class="resp-fonction">Pasteur visionneur</p>
+      </div>
+    </article>
+    <article class="resp-carte">
+      <img src="images/resp-mike.jpg" alt="Mike Kasongo" loading="lazy">
+      <div class="resp-info">
+        <h3 class="resp-nom">Mike KASONGO</h3>
+        <p class="resp-fonction">Administrateur</p>
+      </div>
+    </article>
+  </div>
+</section>
