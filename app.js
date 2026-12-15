@@ -41,7 +41,7 @@ if(ici==="connexion.html"){
 if(!moi){location.replace("connexion.html");return}
 
 /* ----- En-tête avec profil ----- */
-var pages=[["index.html","Accueil"],["apropos.html","À propos"],["equipe.html","Équipe"],["cultes.html","Cultes"],["reserver.html","Réserver"],["galerie.html","Galerie"],["contact.html","Contact"],["visiteurs.html","Visiteurs"]];
+var pages=[["index.html","Accueil"],["apropos.html","À propos"],["equipe.html","Équipe"],["cultes.html","Cultes"],["predications.html","Prédications"],["reserver.html","Réserver"],["galerie.html","Galerie"],["contact.html","Contact"],["visiteurs.html","Visiteurs"]];
 var avatar=moi.photo?'<img src="'+esc(moi.photo)+'" alt="">':'<i>'+esc(moi.nom.split(/\s+/).map(function(x){return x[0]||""}).join("").slice(0,2).toUpperCase())+'</i>';
 var h=$("entete");h.className="entete";
 h.innerHTML='<div class="conteneur"><a href="index.html" class="marque"><img src="logo.png" alt=""><span>Cité Évangélique<br>Le Bon Pâturage</span></a><nav class="menu" id="menu">'+pages.map(function(p){return '<a href="'+p[0]+'"'+(p[0]===ici?' class="actif"':'')+'>'+p[1]+'</a>'}).join("")+
@@ -83,24 +83,70 @@ if($("seance")){
  mes();
 }
 
+/* ----- Prédications : vidéo, audio, archives ----- */
+var YT=/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/i,AUD=/\.(mp3|m4a|ogg|wav|aac)(\?|#|$)/i;
+var web=function(u){return /^https?:\/\//i.test(u||"")};
+function genre(u){return AUD.test(u)?"Audio":(YT.test(u)||/facebook\.com|fb\.watch/i.test(u))?"Vidéo":"Lien"}
+function lecteur(p){var u=p.lien,m;if(!web(u))return "";
+ if(m=u.match(YT))return '<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/'+m[1]+'" loading="lazy" allowfullscreen title="'+esc(p.titre)+'"></iframe></div>';
+ if(/facebook\.com|fb\.watch/i.test(u))return '<div class="video"><iframe src="https://www.facebook.com/plugins/video.php?show_text=false&href='+encodeURIComponent(u)+'" loading="lazy" allowfullscreen title="'+esc(p.titre)+'"></iframe></div>';
+ if(AUD.test(u)){var b="";for(var i=0;i<30;i++)b+='<i style="--h:'+(25+Math.round(Math.abs(Math.sin(i*1.7))*70))+';--d:-'+(i*.13).toFixed(2)+'s"></i>';
+  return '<div class="audio"><div class="onde">'+b+'</div><audio controls preload="none" src="'+esc(u)+'"></audio></div>'}
+ return '<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener">Ouvrir la prédication</a>'}
+["play","pause","ended"].forEach(function(ev){document.addEventListener(ev,function(e){var o=e.target.parentNode.querySelector&&e.target.parentNode.querySelector(".onde");if(o)o.classList.toggle("joue",ev==="play")},true)});
+function carteP(p){return '<article class="carte pred"><div class="date">'+esc(fr(p.date))+(p.predicateur?' · '+esc(p.predicateur):'')+' · '+genre(p.lien)+'</div><h3>'+esc(p.titre)+'</h3>'+lecteur(p)+(p.texte?'<p style="margin-top:8px">'+esc(p.texte)+'</p>':'')+'</article>'}
+var tri=function(){return lire("predications",[]).sort(function(a,b){return b.date.localeCompare(a.date)})};
+var zd=$("zone-derniere");if(zd){var t0=tri()[0];zd.innerHTML=t0?carteP(t0):'<p class="vide">Aucune prédication publiée.</p>'}
+var zp=$("zone-pred");
+if(zp){var dessiner=function(){var q=$("q").value.toLowerCase(),g=$("genre").value,
+  l=tri().filter(function(p){return(!g||genre(p.lien)===g)&&(p.titre+" "+(p.predicateur||"")+" "+(p.texte||"")).toLowerCase().indexOf(q)>-1});
+  if(!l.length){zp.innerHTML='<p class="vide">Aucune prédication trouvée.</p>';return}
+  var h="",mois="";
+  if(!q&&!g)h='<h2>À la une</h2><div class="trait"></div><div class="grille">'+carteP(l.shift())+'</div>';
+  if(l.length&&!q&&!g)h+='<h2 style="margin-top:34px">Archives</h2><div class="trait"></div>';
+  l.forEach(function(p){var m=new Date(p.date+"T12:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+   if(m!==mois){if(mois)h+='</div>';h+='<h3 class="mois">'+m+'</h3><div class="grille">';mois=m}h+=carteP(p)});
+  zp.innerHTML=h+(mois?'</div>':'')};
+ $("q").oninput=$("genre").onchange=dessiner;dessiner()}
+
 /* ----- Administration ----- */
 if($("choix")){
  if(!moi.admin){$("etat").textContent="Réservé à l'administrateur (le premier compte créé sur ce navigateur).";return}
  $("etat").hidden=true;$("zone").hidden=false;
- var R={annonces:"Annonces",evenements:"Événements",galerie:"Galerie",reservations:"Réservations",messages:"Messages et prières",visiteurs:"Visiteurs"},k="annonces",edit=null,f=$("f");
- var saisie=function(){return k==="annonces"||k==="evenements"||k==="galerie"};
- var lister=function(){$("liste").innerHTML=lire(k,[]).map(function(o){
-   return '<div class="carte">'+(o.photo?'<img src="'+esc(o.photo)+'" alt="">':'')+Object.keys(o).filter(function(c){return c!=="id"&&c!=="photo"}).map(function(c){return '<p><b>'+esc(c)+' :</b> '+esc(o[c])+'</p>'}).join("")+(saisie()?'<button class="lien" data-m="'+o.id+'">Modifier</button>':'')+'<button class="lien" data-s="'+o.id+'">Supprimer</button></div>'}).join("")||'<p class="vide">Rien pour le moment.</p>'};
- var changer=function(){k=$("choix").value;edit=null;f.hidden=!saisie();
-  f.innerHTML='<label>Titre<input name="titre" required></label><label>Date<input name="date" type="date" required></label>'+(k==="galerie"?'<label>Photo<input name="fichier" type="file" accept="image/*"></label>':'<label>Texte<textarea name="texte" required></textarea></label>')+'<button class="btn">Enregistrer</button>';lister()};
- Object.keys(R).forEach(function(c){$("choix").add(new Option(R[c],c))});$("choix").onchange=changer;changer();
- f.onsubmit=function(e){e.preventDefault();var l=lire(k,[]),o=l.filter(function(x){return x.id===edit})[0]||{id:Date.now()};
-  o.titre=f.elements.titre.value.trim();o.date=f.elements.date.value;if(f.elements.texte)o.texte=f.elements.texte.value.trim();
+ // [nom, libellé, type, options (liste déroulante), 1 = facultatif]
+ var S={
+  annonces:["Annonces",[["titre","Titre","text"],["date","Date","date"],["texte","Texte","area"]]],
+  evenements:["Événements",[["titre","Titre","text"],["date","Date","date"],["texte","Description","area"]]],
+  predications:["Prédications",[["titre","Titre","text"],["predicateur","Prédicateur","text",0,1],["date","Date","date"],["lien","Lien YouTube, Facebook, WhatsApp ou fichier audio .mp3","url"],["texte","Résumé","area",0,1]]],
+  documents:["Documents",[["titre","Titre","text"],["categorie","Catégorie","select",["Procès-verbal","Rapport","Programme","Autre"]],["date","Date","date"],["lien","Lien du document (Drive, PDF…)","url"]]],
+  materiel:["Matériel et instruments",[["titre","Nom du bien","text"],["categorie","Catégorie","select",["Instrument de musique","Sonorisation","Mobilier","Autre"]],["quantite","Quantité","number"],["etat","État","select",["Bon","À réparer","Hors service"]],["date","Date d'acquisition","date",0,1],["texte","Remarques","area",0,1]]],
+  finances:["Caisse : cotisations, dons, dépenses",[["type","Type","select",["Cotisation","Contribution","Don","Dépense"]],["membre","Membre, donateur ou bénéficiaire","text"],["montant","Montant","number"],["devise","Devise","select",["FC","USD"]],["date","Date","date"],["texte","Note","area",0,1]]],
+  galerie:["Galerie",[["titre","Légende","text"],["date","Date","date"],["fichier","Photo","file"]]],
+  reservations:["Réservations"],messages:["Messages et prières"],visiteurs:["Visiteurs"]
+ },k="",edit=null,f=$("f");
+ var def=function(){return S[k][1]};
+ function champ(c){var r=c[4]?"":" required",n=c[0],t=c[2],h;
+  h=t==="area"?'<textarea name="'+n+'"'+r+'></textarea>':t==="select"?'<select name="'+n+'">'+c[3].map(function(o){return '<option>'+o+'</option>'}).join("")+'</select>':t==="file"?'<input name="fichier" type="file" accept="image/*">':'<input name="'+n+'" type="'+t+'"'+(t==="number"?' step="any" min="0"':'')+r+'>';
+  return '<label>'+c[1]+h+'</label>'}
+ function bilan(l){var t={},s={};l.forEach(function(o){var d=o.devise,q=o.type==="Dépense"?-1:1;t[o.type+" · "+d]=(t[o.type+" · "+d]||0)+o.montant;s[d]=(s[d]||0)+q*o.montant});
+  var n=function(x){return x.toLocaleString("fr-FR")};
+  return '<div class="carte bilan"><h3>Bilan de la caisse</h3>'+Object.keys(t).map(function(c){return '<p>'+esc(c)+' : <b>'+n(t[c])+'</b></p>'}).join("")+Object.keys(s).map(function(d){return '<p class="solde">Solde '+esc(d)+' : <b>'+n(s[d])+'</b></p>'}).join("")+'</div>'}
+ function lister(){var l=lire(k,[]).sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))});
+  $("liste").innerHTML=(k==="finances"&&l.length?bilan(l):"")+(l.map(function(o){
+   var lignes=S[k][1]?def().map(function(c){return c[2]==="file"||o[c[0]]==null||o[c[0]]===""?"":'<p><b>'+esc(c[1].split(" ")[0])+' :</b> '+esc(o[c[0]])+'</p>'}).join(""):Object.keys(o).filter(function(c){return c!=="id"}).map(function(c){return '<p><b>'+esc(c)+' :</b> '+esc(o[c])+'</p>'}).join("");
+   return '<div class="carte" style="overflow-wrap:anywhere">'+(o.photo?'<img src="'+esc(o.photo)+'" alt="">':'')+lignes+(S[k][1]?'<button class="lien" data-m="'+o.id+'">Modifier</button>':'')+'<button class="lien" data-s="'+o.id+'">Supprimer</button></div>'}).join("")||'<p class="vide">Rien pour le moment.</p>')}
+ function changer(){k=$("choix").value;edit=null;f.hidden=!S[k][1];f.innerHTML=S[k][1]?def().map(champ).join("")+'<button class="btn">Enregistrer</button>':"";lister()}
+ Object.keys(S).forEach(function(c){$("choix").add(new Option(S[c][0],c))});$("choix").onchange=changer;changer();
+ $("csv").onclick=function(){var l=lire(k,[]);if(!l.length)return;var c=Object.keys(l[0]).filter(function(x){return x!=="photo"});
+  var t=[c.join(";")].concat(l.map(function(o){return c.map(function(x){return '"'+String(o[x]==null?"":o[x]).replace(/"/g,'""')+'"'}).join(";")}));
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t.join("\n")],{type:"text/csv"}));a.download=k+".csv";a.click()};
+ f.onsubmit=function(e){e.preventDefault();var l=lire(k,[]),o=l.filter(function(x){return x.id===edit})[0]||{id:Date.now()},p=null;
+  def().forEach(function(c){if(c[2]==="file"){p=f.elements.fichier.files[0];return}var v=f.elements[c[0]].value.trim();o[c[0]]=c[2]==="number"?Number(v):v});
+  if(o.lien&&!web(o.lien))return alert("Le lien doit commencer par https://");
   function fin(){if(l.indexOf(o)<0)l.push(o);if(garder(k,l))changer()}
-  var p=f.elements.fichier&&f.elements.fichier.files[0];
   if(p)reduire(p,800,false,function(u){o.photo=u;fin()});else if(k==="galerie"&&!o.photo)alert("Choisissez une photo.");else fin()};
  $("liste").onclick=function(e){var s=+e.target.dataset.s,m=+e.target.dataset.m,l=lire(k,[]);
   if(s&&confirm("Supprimer ?")){garder(k,l.filter(function(x){return x.id!==s}));lister()}
-  if(m){var o=l.filter(function(x){return x.id===m})[0];edit=m;["titre","date","texte"].forEach(function(c){if(f.elements[c])f.elements[c].value=o[c]||""});f.scrollIntoView()}};
+  if(m){var o=l.filter(function(x){return x.id===m})[0];edit=m;def().forEach(function(c){if(f.elements[c[0]])f.elements[c[0]].value=o[c[0]]==null?"":o[c[0]]});f.scrollIntoView()}};
 }
 })();

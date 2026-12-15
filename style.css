@@ -99,3 +99,19 @@ section.bloc h2{color:var(--noir);font-size:23px}
 @media(max-width:600px){.profil summary span,.marque span{display:none}}
 .faq{background:#fff;border:1px solid var(--bord);border-radius:8px;padding:12px 14px;margin-bottom:8px}
 .faq summary{font-weight:bold;cursor:pointer}
+
+/* Prédications, audio, caisse */
+.video{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.audio{background:linear-gradient(135deg,var(--noir),var(--brun));border-radius:10px;padding:18px}
+.onde{display:flex;align-items:center;justify-content:center;gap:3px;height:84px;margin-bottom:12px}
+.onde i{width:4px;height:calc(var(--h)*1%);background:var(--or);border-radius:3px;opacity:.5;animation:onde .9s ease-in-out infinite alternate;animation-delay:var(--d);animation-play-state:paused}
+.onde.joue i{opacity:1;animation-play-state:running}
+@keyframes onde{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+.audio audio{width:100%}
+.filtre{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.filtre input,.filtre select{padding:10px;border:1px solid #cdbf9a;border-radius:8px;font:inherit;background:#fffdf7}
+.filtre input{flex:1;min-width:200px}
+.mois{margin:26px 0 10px;color:var(--or2);text-transform:capitalize}
+.bilan{grid-column:1/-1;background:#fff8dc}.solde{font-size:17px}
+@media(prefers-reduced-motion:reduce){.onde i{animation:none}}
