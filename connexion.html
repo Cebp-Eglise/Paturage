@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion — Cité Évangélique Le Bon Pâturage</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="titre-page"><img src="logo.png" alt="" width="90" style="margin:0 auto 10px"><h1>Bienvenue au Bon Pâturage</h1></div>
+<section class="bloc"><div class="conteneur"><form class="formulaire centre" id="f">
+<div id="bloc-nom" hidden><label for="nom">Nom complet</label><input id="nom" maxlength="60"><label for="photo">Photo de profil (facultative)</label><input id="photo" type="file" accept="image/*"></div>
+<label for="email">E-mail</label><input id="email" type="email" required>
+<label for="mdp">Mot de passe</label><input id="mdp" type="password" minlength="6" required>
+<button class="btn" id="ok">Se connecter</button>
+<p><button type="button" class="lien" id="bascule">Créer un compte</button></p>
+<p class="a-completer">Démonstration : le mot de passe n'est ni enregistré ni vérifié. N'utilisez pas un vrai mot de passe.</p>
+<div class="message" role="status"></div></form></div></section>
+<script src="app.js"></script>
+</body>
+</html>

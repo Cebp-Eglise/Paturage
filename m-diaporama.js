@@ -85,9 +85,7 @@
     // Flèches
     zone.querySelector(".prec").onclick = function(){ aller(courant - 1); lancer(); };
     zone.querySelector(".suiv").onclick = function(){ aller(courant + 1); lancer(); };
-    // Pause quand la souris est dessus
-    zone.addEventListener("mouseenter", arreter);
-    zone.addEventListener("mouseleave", lancer);
+    
     // Glisser du doigt sur téléphone
     var x0 = null;
     zone.addEventListener("touchstart", function(e){ x0 = e.touches[0].clientX; }, {passive:true});

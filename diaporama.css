@@ -48,3 +48,20 @@
   .diapo .slide{transition:none}
   .diapo .slide.actif img{animation:none}
 }
+
+/* Fondu et mouvement fluides */
+.diapo .slide{transition:opacity 2.5s ease-in-out}
+.diapo .slide img{transition:transform 10s ease-out}
+.diapo .slide.actif img{animation:none;transform:scale(1.12)}
+.diapo .voile{background:linear-gradient(rgba(20,13,8,.35),rgba(20,13,8,.72))}
+.diapo .contenu{text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.diapo .contenu>*{animation:arrive 1s ease-out backwards}
+.diapo h1{animation-delay:.2s}.diapo .devise{animation-delay:.4s}.diapo p{animation-delay:.6s}.diapo .actions{animation-delay:.8s}
+@keyframes arrive{from{opacity:0;transform:translateY(24px)}}
+.versets{background:var(--noir);color:#fff;text-align:center;padding:44px 18px}
+.versets blockquote{max-width:700px;margin:0 auto 10px;min-height:150px;display:flex;flex-direction:column;justify-content:center;transition:opacity .9s,transform .9s}
+.versets blockquote.parti{opacity:0;transform:translateY(12px)}
+.versets p{font:italic 24px/1.5 Georgia,serif}
+.versets cite{color:var(--or);margin-top:8px}
+.versets small{color:#a99a7a}
+@media(prefers-reduced-motion:reduce){.diapo .contenu>*{animation:none}.diapo .slide img,.versets blockquote{transition:none}.diapo .slide.actif img{transform:none}}

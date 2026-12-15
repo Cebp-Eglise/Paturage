@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Visiteurs — Cité Évangélique Le Bon Pâturage</title>
-<link rel="icon" href="images/logo.png">
+<link rel="icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
   <p style="margin-bottom:14px">Vos informations ne sont jamais affichées publiquement : elles sont transmises uniquement aux responsables de l'accueil.</p>
   <form class="formulaire" id="f-visiteur" autocomplete="off">
     <label for="nom">Nom</label><input id="nom" name="nom" maxlength="80" required>
-    <label for="telephone">Téléphone</label><input id="telephone" name="telephone" maxlength="30">
+    <label for="telephone">Téléphone ou e-mail</label><input id="telephone" name="telephone" maxlength="120">
     <label for="dateVisite">Date de votre visite</label><input id="dateVisite" name="dateVisite" type="date">
     <label for="culte">Culte fréquenté</label><input id="culte" name="culte" maxlength="80" placeholder="Ex. culte du dimanche">
     <label for="moyenContact">Comment préférez-vous être contacté(e) ?</label>
@@ -26,7 +26,6 @@
   </form>
 </div></section>
 <div id="pied"></div>
-<script src="m-layout.js"></script>
-<script type="module" src="m-formulaires.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

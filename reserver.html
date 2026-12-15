@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réserver ma place — Le Bon Pâturage</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="entete"></div>
+<div class="titre-page"><h1>Réserver ma place</h1></div>
+<section class="bloc"><div class="conteneur">
+<form class="formulaire" id="f">
+  <label for="seance">Séance</label><select id="seance" required></select>
+  <label for="places">Nombre de places</label><input id="places" type="number" min="1" max="5" value="1" required>
+  <button class="btn">Réserver</button>
+  <div class="message" role="status"></div>
+</form>
+<h2 style="margin-top:28px">Mes réservations</h2><div class="trait"></div>
+<div class="grille" id="mes"></div>
+</div></section>
+<div id="pied"></div>
+<script src="app.js"></script>
+</body>
+</html>

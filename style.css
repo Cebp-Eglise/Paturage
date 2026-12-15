@@ -20,7 +20,7 @@ img{max-width:100%;display:block}
 .menu.ouvert{display:block}
 .menu a{display:block;padding:12px 22px;color:#f1e6c8;border-bottom:1px solid #3b2b1e}
 .menu a.actif{color:var(--or);font-weight:bold}
-@media(min-width:900px){
+@media(min-width:1260px){
  .burger{display:none}
  .menu{display:flex;position:static;background:none;padding:0}
  .menu a{border:0;padding:8px 11px;font-size:13.5px}
@@ -73,3 +73,29 @@ section.bloc h2{color:var(--noir);font-size:23px}
 /* ---------- Pied de page ---------- */
 .pied{background:var(--noir);color:#cdbf9a;text-align:center;padding:26px 18px;font-size:13px;border-top:2px solid var(--or);margin-top:20px}
 .pied b{color:var(--or)}
+
+/* ---------- Équipe ---------- */
+.carte.resp{padding:0 0 16px;overflow:hidden;text-align:center;width:100%;max-width:340px;margin:0 auto}
+.resp img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;margin-bottom:12px}
+
+/* Photos des responsables réduites */
+.carte.resp{max-width:210px}
+.resp img{aspect-ratio:1;width:130px;height:130px;border-radius:50%;margin:18px auto 12px;border:3px solid var(--or)}
+.resp h3{font-size:15px;padding:0 8px}
+.formulaire.centre{margin:0 auto}
+.lien{background:none;border:0;color:#7a5f12;text-decoration:underline;cursor:pointer;font:inherit;padding:6px 4px}
+
+/* Profil et FAQ */
+.entete .conteneur{gap:10px;max-width:1350px}
+.profil{position:relative;margin-left:auto;color:#f1e6c8}
+.profil summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font-size:14px}
+.profil summary::-webkit-details-marker{display:none}
+.profil summary img,.profil summary i{width:40px;height:40px;border-radius:50%;border:2px solid var(--or);object-fit:cover;display:grid;place-items:center;font-style:normal;font-weight:bold;color:var(--or)}
+.profil summary span{max-width:130px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.profil div{position:absolute;right:0;top:50px;width:230px;background:#fff;color:var(--texte);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px;z-index:60}
+.profil small{overflow-wrap:anywhere;color:#756650}
+.profil label,.profil button{cursor:pointer;background:none;border:0;text-align:left;font:inherit}
+.profil button{color:var(--err)}
+@media(max-width:600px){.profil summary span,.marque span{display:none}}
+.faq{background:#fff;border:1px solid var(--bord);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.faq summary{font-weight:bold;cursor:pointer}
