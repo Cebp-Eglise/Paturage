@@ -23,89 +23,43 @@
     <h1>Cité Évangélique Le Bon Pâturage</h1>
     <div class="devise">COMPASSION · AMOUR · ENSEIGNEMENT</div>
     <p>Agréable Asile — soyez les bienvenus. Retrouvez nos annonces, nos cultes et nos activités.</p>
-    <div class="actions">
-      <a class="btn" href="#annonces">Voir les annonces</a>
-      <a class="btn-contour" href="visiteurs.html">Première visite ?</a>
-      <a class="btn-contour" href="reserver.html">Réserver ma place</a>
-    </div>
+    <div class="actions"><a class="btn" href="visiteurs.html">Je suis nouveau</a><a class="btn-contour" href="contact.html">Demande de prière</a><a class="btn-contour" href="#annonces">Annonces ↓</a></div>
   </div>
   <button class="fleche prec" type="button" aria-label="Photo précédente">‹</button>
   <button class="fleche suiv" type="button" aria-label="Photo suivante">›</button>
   <div class="points" role="group" aria-label="Choisir une photo"></div>
 </header>
 
-<!-- ===== Annonces (lues dans Firebase) ===== -->
+<div class="bande"><span>Mardi et jeudi · 16h–18h</span><span>Vendredi · dès 22h</span><span>Dimanche · 08h–11h30</span><a href="cultes.html">Détails →</a></div>
+
 <section class="bloc annonces" id="annonces"><div class="conteneur">
   <h2>Annonces et actualités</h2><div class="trait"></div>
   <div class="grille" id="zone-annonces" aria-live="polite"><p class="vide">Chargement…</p></div>
 </div></section>
 
-<!-- ===== Versets ===== -->
+<section class="bloc"><div class="conteneur">
+  <div class="entete-sec"><h2>Dernière prédication</h2><a href="predications.html">Toutes les prédications →</a></div><div class="trait"></div>
+  <div class="grille" id="zone-derniere"></div>
+</div></section>
+
+<section class="bloc"><div class="conteneur">
+  <div class="entete-sec"><h2>Prochains événements</h2><a href="cultes.html">Calendrier →</a></div><div class="trait"></div>
+  <div class="grille" id="zone-evenements" data-limite="3"><p class="vide">Chargement…</p></div>
+</div></section>
+
 <section class="versets" aria-label="Versets bibliques">
   <blockquote id="verset"><p>« L'Éternel est mon berger: je ne manquerai de rien. »</p><cite>Psaume 23.1</cite></blockquote>
   <small>Traduction Louis Segond 1910</small>
 </section>
 
-<!-- ===== Valeurs ===== -->
 <section class="bloc"><div class="conteneur">
-  <h2>Qui nous sommes</h2><div class="trait"></div>
-  <div class="grille valeurs">
-    <div class="carte"><h3>Compassion</h3><p>Nous accueillons chacun tel qu'il est et marchons avec ceux qui souffrent.</p></div>
-    <div class="carte"><h3>Amour</h3><p>Une famille spirituelle où l'on prie, partage et s'entraide.</p></div>
-    <div class="carte"><h3>Enseignement</h3><p>La Parole de Dieu enseignée pour grandir dans la foi.</p></div>
-  </div>
-  <p style="margin-top:18px;max-width:760px">Une communauté chrétienne centrée sur Jésus-Christ, engagée dans l'annonce de l'Évangile, la restauration des âmes et l'enseignement de la Parole de Dieu.</p>
-  <p class="voir-tout"><a href="apropos.html">Notre mission et notre vision →</a></p>
-</div></section>
-
-<!-- ===== Rendez-vous ===== -->
-<section class="bloc"><div class="conteneur">
-  <h2>Nos rendez-vous</h2><div class="trait"></div>
-  <div class="grille">
-    <div class="carte"><h3>Culte d'enseignement</h3><p>Mardi et jeudi, 16h00 – 18h00</p></div>
-    <div class="carte"><h3>Veillée des héros</h3><p>Vendredi, à partir de 22h00</p></div>
-    <div class="carte"><h3>Culte d'action de grâce</h3><p>Dimanche, 08h00 – 11h30</p></div>
-  </div>
-  <p style="margin-top:16px"><i>« Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos. »</i></p>
-  <p class="voir-tout"><a href="contact.html">Adresse et contacts →</a></p>
-</div></section>
-
-<!-- ===== Prochains événements (3 maximum, lus dans Firebase) ===== -->
-<section class="bloc"><div class="conteneur">
-  <h2>Prochains événements</h2><div class="trait"></div>
-  <div class="grille" id="zone-evenements" data-limite="3"><p class="vide">Chargement…</p></div>
-  <p class="voir-tout"><a href="cultes.html">Voir tout le calendrier →</a></p>
-</div></section>
-
-<!-- ===== Dernière prédication ===== -->
-<section class="bloc"><div class="conteneur"><h2>Dernière prédication</h2><div class="trait"></div>
-<div class="grille" id="zone-derniere"></div>
-<p class="voir-tout"><a href="predications.html">Toutes les prédications et archives →</a></p></div></section>
-
-<!-- ===== Vie de l'église ===== -->
-<section class="bloc"><div class="conteneur"><h2>La vie de l'église</h2><div class="trait"></div>
-<div class="grille"><div class="carte"><h3>Louange et chorale</h3><p>Servir Dieu par le chant et la musique.</p></div><div class="carte"><h3>Jeunesse</h3><p>Grandir ensemble dans la foi et les projets.</p></div><div class="carte"><h3>Femmes</h3><p>Prier, partager et se soutenir.</p></div><div class="carte"><h3>Enfants</h3><p>Découvrir la Bible à leur niveau.</p></div><div class="carte"><h3>Intercession</h3><p>Porter dans la prière les besoins de chacun.</p></div><div class="carte"><h3>Accueil et entraide</h3><p>Entourer les visiteurs et ceux qui souffrent.</p></div></div>
-<p class="a-completer" style="margin-top:14px">Départements proposés à titre d'exemple, à confirmer par l'église.</p></div></section>
-<section class="bloc"><div class="conteneur"><h2>Questions fréquentes</h2><div class="trait"></div>
-<details class="faq"><summary>Où se trouve l'église ?</summary><p>Bloc Kasavubu 1, avenue Kafaya, derrière l'ex-maison TVS, 4e parcelle à gauche sur la route nationale.</p></details>
-<details class="faq"><summary>Quand venir ?</summary><p>Mardi et jeudi de 16h à 18h, vendredi à partir de 22h, dimanche de 08h à 11h30.</p></details>
-<details class="faq"><summary>Comment demander une prière ?</summary><p>Par la page <a href="contact.html"><b>Contact</b></a> ou au +243 974 105 575.</p></details>
-</div></section>
-
-<!-- ===== Nous rejoindre ===== -->
-<section class="bloc"><div class="conteneur">
-  <h2>Nous rejoindre</h2><div class="trait"></div>
-  <div class="grille">
-    <div class="carte"><h3>Cultes et activités</h3><p>Horaires, calendrier et événements ouverts au public.</p><p><a href="cultes.html"><b>Voir le calendrier →</b></a></p></div>
-    <div class="carte"><h3>Première visite ?</h3><p>Laissez-nous vos coordonnées pour que nous puissions vous accueillir.</p><p><a href="visiteurs.html"><b>Je suis visiteur →</b></a></p></div>
-    <div class="carte"><h3>Demande de prière</h3><p>Écrivez-nous : votre demande sera traitée avec respect.</p><p><a href="contact.html"><b>Nous écrire →</b></a></p></div>
-    <div class="carte"><h3>Photos et souvenirs</h3><p>Les moments forts de la vie de l'église.</p><p><a href="galerie.html"><b>Voir la galerie →</b></a></p></div>
-  </div>
+  <div class="entete-sec"><h2>Nos départements</h2><a href="departements.html">Voir tout →</a></div><div class="trait"></div>
+  <div class="puces"><a href="departements.html">Jeunes</a><a href="departements.html">Mamans</a><a href="departements.html">Papas</a><a href="departements.html">Intercession</a></div>
 </div></section>
 
 <div id="pied"></div>
 <script src="m-diaporama.js"></script>
 <script src="m-versets.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

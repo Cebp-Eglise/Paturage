@@ -20,3 +20,18 @@ section.annonces h2{color:var(--or);font-size:28px}
 .entree .annonce{animation:monte .7s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--rang)*.18s)}
 @keyframes monte{from{opacity:0;transform:translateY(40px) scale(.96)}}
 @media(prefers-reduced-motion:reduce){.flash .entre,.nouveau,.entree .annonce{animation:none}}
+
+/* Annonces : texte à gauche, photo à droite */
+.annonce.avec-photo{display:grid;grid-template-columns:1fr 110px;gap:14px;align-items:start}
+.annonce.une.avec-photo{grid-template-columns:1fr 190px}
+.annonce img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.annonce .nouveau{position:static;display:inline-block;margin-bottom:6px}
+.annonce h3{padding-right:0}
+.bande{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;background:var(--noir);color:var(--or);padding:11px 18px;font-size:14px}
+.bande a{font-weight:bold;text-decoration:underline}
+.entete-sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.entete-sec a{color:var(--or2);font-weight:bold;font-size:14px}
+.puces{display:flex;flex-wrap:wrap;gap:10px}
+.puces a{background:#fff;border:1px solid var(--or);border-radius:30px;padding:9px 22px;font-weight:bold}
+.puces a:hover{background:var(--or)}
+@media(max-width:600px){.annonce.avec-photo,.annonce.une.avec-photo{grid-template-columns:1fr 84px}}

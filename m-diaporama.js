@@ -15,7 +15,7 @@
 
   var DOSSIER = "images/diaporama/";
   var PREFIXE = "photo";
-  var EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+  var EXTENSIONS = ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG"];
   var MAX = 15;
   var DELAI = 6500;               // temps d'affichage d'une photo (ms)
 
