@@ -3,19 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Administration — Le Bon Pâturage</title>
+<title>Gestion — Cité Évangélique Le Bon Pâturage</title>
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="entete"></div>
-<div class="titre-page"><h1>Administration</h1></div>
+<div class="titre-page"><h1>Espace de gestion</h1></div>
 <section class="bloc"><div class="conteneur">
-<p id="etat">Vérification des droits…</p>
+<p id="etat">Chargement…</p>
 <div id="zone" hidden>
-  <label for="choix">Rubrique </label><select id="choix"></select> <button type="button" class="lien" id="csv">Exporter en CSV</button>
-  <form class="formulaire" id="f" style="margin-top:14px"></form>
-  <div class="grille" id="liste" style="margin-top:20px"></div>
+  <div id="accueil"></div>
+  <div id="travail" hidden>
+    <p><button class="lien" id="retour">← Tableau de bord</button></p>
+    <h2 id="titre-rub"></h2><div class="trait"></div>
+    <div class="outils"><select id="periode" hidden aria-label="Période"></select><button class="btn" id="pdf" type="button">Générer le PDF</button><button class="lien" id="csv" type="button">Exporter en CSV</button></div>
+    <form class="formulaire" id="f"></form>
+    <div class="grille" id="liste" style="margin-top:20px"></div>
+  </div>
 </div>
 </div></section>
 <div id="pied"></div>

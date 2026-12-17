@@ -1,14 +1,14 @@
 // Comptes : Firebase Authentication + profil Firestore. Contenus (annonces, prédications…) : encore dans ce navigateur (étape suivante).
 import { auth, db, configOK } from "./firebase.js";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, getDocs, deleteDoc, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, query, where, getDocs, deleteDoc, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 (async function(){
 var $=function(i){return document.getElementById(i)};
 var esc=function(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})};
 var cache={};
 function lire(k,d){return cache[k]?JSON.parse(JSON.stringify(cache[k])):d}
 var oups=function(x){console.error(x);alert("Enregistrement refusé : vérifiez vos droits et les règles Firestore.")};
-async function charger(noms){await Promise.all(noms.map(async function(n){try{var sn=await getDocs(collection(db,n));cache[n]=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o})}catch(e){cache[n]=[];console.error(n,e)}}))}
+async function charger(noms){await Promise.all(noms.map(async function(n){try{var sn=await getDocs(n==="rapports"&&moi.role!=="admin"?query(collection(db,n),where("type","==",moi.role==="pasteur"?"activite":"finance")):collection(db,n));cache[n]=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o})}catch(e){cache[n]=[];console.error(n,e)}}))}
 function garder(k,l){var av=cache[k]||[],ids={};
  l.forEach(function(o){ids[o.id]=1;var a=av.filter(function(x){return x.id===o.id})[0];if(!a||JSON.stringify(a)!==JSON.stringify(o)){var c=Object.assign({},o);delete c.id;setDoc(doc(db,k,String(o.id)),c).catch(oups)}});
  av.forEach(function(o){if(!ids[o.id])deleteDoc(doc(db,k,String(o.id))).catch(oups)});
@@ -67,7 +67,7 @@ var pages=[["index.html","Accueil"],["apropos.html","À propos"],["cultes.html",
 var avatar=moi.photo?'<img src="'+esc(moi.photo)+'" alt="">':'<i>'+esc(moi.nom.split(/\s+/).map(function(x){return x[0]||""}).join("").slice(0,2).toUpperCase())+'</i>';
 var h=$("entete");h.className="entete";
 h.innerHTML='<div class="conteneur"><a href="index.html" class="marque"><img src="logo.png" alt=""><span>Cité Évangélique<br>Le Bon Pâturage</span></a><nav class="menu" id="menu">'+pages.map(function(p){return '<a href="'+p[0]+'"'+(p[0]===ici?' class="actif"':'')+'>'+p[1]+'</a>'}).join("")+
- '</nav><details class="profil"><summary>'+avatar+'<span>'+esc(moi.nom)+'</span></summary><div><b>'+esc(moi.nom)+'</b><small>'+esc(mail)+'</small><label>Changer ma photo<input type="file" id="maphoto" accept="image/*" hidden></label>'+(moi.role?'<a href="admin.html">Administration</a>':'')+'<button id="sortir">Déconnexion</button></div></details><button class="burger" id="burger" aria-label="Menu">☰</button></div>';
+ '</nav><details class="profil"><summary>'+avatar+'<span>'+esc(moi.nom)+'</span></summary><div><b>'+esc(moi.nom)+'</b><small>'+esc(mail)+'</small><label>Changer ma photo<input type="file" id="maphoto" accept="image/*" hidden></label>'+(moi.role?'<a href="admin.html">Espace de gestion</a>':'')+'<button id="sortir">Déconnexion</button></div></details><button class="burger" id="burger" aria-label="Menu">☰</button></div>';
 $("burger").onclick=function(){$("menu").classList.toggle("ouvert")};
 $("sortir").onclick=function(){signOut(auth).then(function(){location.href="connexion.html"})};
 $("maphoto").onchange=function(){reduire(this.files[0],128,true,function(p){setDoc(doc(db,"utilisateurs",u.uid),{nom:moi.nom,photo:p,email:mail,creeLe:serverTimestamp()},{merge:true}).then(function(){location.reload()},function(){alert("Photo non enregistrée (vérifiez les règles Firestore).")})})};
@@ -125,57 +125,149 @@ var zdep=$("zone-dep");
 if(zdep){var D=lire("departements",[]);if(!D.length)D=["Jeunes","Mamans","Papas","Intercession"].map(function(n){return{nom:n}});
  zdep.innerHTML=D.map(function(d){var n=(d.membres||"").split("\n").filter(function(x){return x.trim()}).length;return '<div class="carte"><h3>'+esc(d.nom)+'</h3>'+(d.responsable?'<p><b>Responsable :</b> '+esc(d.responsable)+'</p>':'')+(d.description?'<p>'+esc(d.description)+'</p>':'')+(n?'<p class="date">'+n+' membre'+(n>1?'s':'')+'</p>':'')+'</div>'}).join("")}
 
-/* ----- Administration ----- */
-if($("choix")){
- if(!moi.role){location.replace("index.html");return}
- $("etat").hidden=true;$("zone").hidden=false;
- // [nom, libellé, type, options (liste déroulante), 1 = facultatif]
+/* ----- Espace de gestion : tableau de bord par rôle ----- */
+if($("zone")){
+ var ROLES={admin:"Administrateur",pasteur:"Pasteur",tresorier:"Trésorier"};
+ if(!ROLES[moi.role]){location.replace("index.html");return}
+ // [nom, libellé, type, options (liste), 1 = facultatif]
  var S={
   annonces:["Annonces et présentations",[["categorie","Type","select",["Annonce","Visiteurs","Présentation d'enfant","Mariage","Autre"]],["titre","Titre","text"],["date","Date","date"],["texte","Texte","area"],["fichier","Photo (facultative)","file",0,1]]],
-  departements:["Départements",[["nom","Nom du département","text"],["responsable","Responsable","text",0,1],["description","Description","area",0,1],["membres","Membres (un nom par ligne)","area",0,1]]],
   evenements:["Événements",[["titre","Titre","text"],["date","Date","date"],["texte","Description","area"]]],
   predications:["Prédications",[["titre","Titre","text"],["predicateur","Prédicateur","text",0,1],["date","Date","date"],["lien","Lien YouTube, Facebook, WhatsApp ou fichier audio .mp3","url"],["texte","Résumé","area",0,1]]],
+  departements:["Départements",[["nom","Nom du département","text"],["responsable","Responsable","text",0,1],["description","Description","area",0,1],["membres","Membres (un nom par ligne)","area",0,1]]],
   documents:["Documents",[["titre","Titre","text"],["categorie","Catégorie","select",["Procès-verbal","Rapport","Programme","Autre"]],["date","Date","date"],["lien","Lien du document (Drive, PDF…)","url"]]],
   materiel:["Matériel et instruments",[["titre","Nom du bien","text"],["categorie","Catégorie","select",["Instrument de musique","Sonorisation","Mobilier","Autre"]],["quantite","Quantité","number"],["etat","État","select",["Bon","À réparer","Hors service"]],["date","Date d'acquisition","date",0,1],["texte","Remarques","area",0,1]]],
-  finances:["Caisse : cotisations, dons, dépenses",[["type","Type","select",["Cotisation","Contribution","Don","Dépense"]],["membre","Membre, donateur ou bénéficiaire","text"],["montant","Montant","number"],["devise","Devise","select",["FC","USD"]],["date","Date","date"],["texte","Note","area",0,1]]],
-  messages:["Messages et prières"],visiteurs:["Visiteurs"],membres:["Membres et accès"]
- },k="",edit=null,f=$("f");
- var def=function(){return S[k][1]};
+  finances:["Caisse et offrandes",[["type","Type","select",["Offrande","Dîme","Cotisation","Contribution","Don","Dépense"]],["membre","Membre, donateur ou bénéficiaire","text",0,1],["montant","Montant","number"],["devise","Devise","select",["FC","USD"]],["date","Date","date"],["texte","Note","area",0,1]]],
+  visiteurs:["Visiteurs à accueillir"],messages:["Messages et prières"],membres:["Membres et accès"],
+  rapport:["Rapport et synthèse"],
+  lettre:["Lettre officielle (PDF)",[["destinataire","Destinataire","text"],["objet","Objet","text"],["texte","Texte de la lettre","area"],["signataire","Signataire (nom et fonction)","text"]]]
+ };
+ var IC={annonces:"📣",evenements:"📅",predications:"🎙️",departements:"👥",documents:"📄",materiel:"🎸",finances:"💰",visiteurs:"🙋",messages:"✉️",membres:"🔑",lettre:"📝",rapport:"📊"};
+ var PERM={pasteur:["annonces","evenements","predications","departements","documents","visiteurs","messages","rapport","lettre"],tresorier:["finances","rapport","lettre"]};
+ var OK=Object.keys(S).filter(function(c){return moi.role==="admin"?true:PERM[moi.role].indexOf(c)>-1});
+ await charger(OK.filter(function(c){return c!=="lettre"&&c!=="membres"&&c!=="rapport"}).concat(["rapports"],moi.role==="admin"?["utilisateurs","admins"]:[]));
+ $("etat").hidden=true;$("zone").hidden=false;
+ var k="",edit=null,f=$("f"),HS={fillColor:[20,13,8],textColor:[232,197,71]};
+ var dateDe=function(o){return o.date||o.dateVisite||(/^\d{10,}$/.test(o.id)?new Date(+o.id).toISOString().slice(0,10):"")},def=function(){return S[k][1]},nb=function(x){return Number(x||0).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g," ")};
+ var tri=function(l){return l.sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))})};
+ var filtre=function(l,p){var m=p==="m"?iso(0).slice(0,7):p==="a"?iso(0).slice(0,4):p;return m?l.filter(function(o){return String(dateDe(o)).indexOf(m)===0}):l};
+ function totaux(l){var t={},s={};l.forEach(function(o){var d=o.devise,q=o.type==="Dépense"?-1:1,m=Number(o.montant)||0;t[o.type+" · "+d]=(t[o.type+" · "+d]||0)+m;s[d]=(s[d]||0)+q*m});return{t:t,s:s}}
+ function bilan(l,lib){var x=totaux(l);return '<div class="carte bilan"><h3>Bilan de la caisse · '+esc(lib)+'</h3>'+(Object.keys(x.t).map(function(c){return '<p>'+esc(c)+' : <b>'+nb(x.t[c])+'</b></p>'}).join("")||'<p class="vide">Aucune opération.</p>')+Object.keys(x.s).map(function(d){return '<p class="solde">Solde '+esc(d)+' : <b>'+nb(x.s[d])+'</b></p>'}).join("")+'</div>'}
+ /* --- PDF avec en-tête de l'église --- */
+ var script=function(src){return new Promise(function(ok,ko){var e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=ko;document.head.appendChild(e)})};
+ async function nouveauPdf(titre){
+  if(!window.jspdf){try{await script("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await script("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js")}catch(e){alert("Impossible de charger l'outil PDF (connexion internet ?).");throw e}}
+  var d=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+  var lg=await new Promise(function(ok){var i=new Image();i.onload=function(){var c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);ok(c.toDataURL("image/png"))};i.onerror=function(){ok(null)};i.src="logo.png"});
+  d.setFillColor(20,13,8);d.rect(0,0,210,36,"F");d.setFillColor(232,197,71);d.rect(0,36,210,1.6,"F");
+  if(lg)d.addImage(lg,"PNG",12,5,26,26);
+  d.setTextColor(232,197,71);d.setFont("helvetica","bold");d.setFontSize(15);d.text("CITÉ ÉVANGÉLIQUE LE BON PÂTURAGE",44,14);
+  d.setFont("helvetica","normal");d.setFontSize(10);d.text("Agréable Asile · Compassion · Amour · Enseignement",44,20);
+  d.setFontSize(8.5);d.text("Bloc Kasavubu 1, avenue Kafaya · Tél. +243 974 105 575 / +243 993 308 371",44,26);d.text("Citeevangeliquelebonpaturage@gmail.com",44,31);
+  d.setTextColor(20,13,8);
+  if(titre){d.setFont("helvetica","bold");d.setFontSize(14);d.text(titre,105,50,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(9);d.text("Édité le "+new Date().toLocaleDateString("fr-FR")+" par "+moi.nom,200,57,{align:"right"})}
+  return d}
+ function pied(d){var n=d.getNumberOfPages();for(var i=1;i<=n;i++){d.setPage(i);d.setFontSize(8);d.setTextColor(120);d.text("Cité Évangélique Le Bon Pâturage · Page "+i+" / "+n,105,290,{align:"center"})}}
+ async function rapport(){var l=tri(filtre(lire("finances",[]),$("periode").value)),lib=$("periode").selectedOptions[0].text,x=totaux(l);
+  var d=await nouveauPdf("RAPPORT FINANCIER · "+lib.toUpperCase());
+  d.autoTable({startY:62,head:[["Date","Type","Nom","Montant","Devise","Note"]],body:l.map(function(o){return[o.date||"",o.type,o.membre||"",nb(o.montant),o.devise,o.texte||""]}),headStyles:HS,styles:{fontSize:9},margin:{bottom:20}});
+  d.autoTable({startY:d.lastAutoTable.finalY+10,head:[["Récapitulatif","Total"]],body:Object.keys(x.t).map(function(c){return[c,nb(x.t[c])]}).concat(Object.keys(x.s).map(function(v){return["SOLDE "+v,nb(x.s[v])]})),headStyles:HS,styles:{fontSize:10},tableWidth:110,margin:{bottom:20}});
+  var y=d.lastAutoTable.finalY+22;if(y>250){d.addPage();y=40}
+  d.setFontSize(10);d.text("Le Trésorier",35,y);d.text("Le Pasteur",150,y);d.line(25,y+22,75,y+22);d.line(140,y+22,190,y+22);
+  pied(d);d.save("rapport-financier.pdf")}
+ async function pdfListe(){if(k==="finances")return rapport();
+  var l=tri(lire(k,[])),cols=S[k][1]?def().filter(function(c){return c[2]!=="file"}).map(function(c){return[c[0],c[1].split(" ")[0]]}):Object.keys(l[0]||{}).filter(function(c){return c!=="id"&&c!=="photo"}).map(function(c){return[c,c]});
+  var d=await nouveauPdf(S[k][0].toUpperCase());
+  d.autoTable({startY:62,head:[cols.map(function(c){return c[1]})],body:l.map(function(o){return cols.map(function(c){return o[c[0]]==null?"":String(o[c[0]])})}),headStyles:HS,styles:{fontSize:9},margin:{bottom:20}});
+  pied(d);d.save(k+".pdf")}
+ async function lettre(){var v={};["destinataire","objet","texte","signataire"].forEach(function(c){v[c]=f.elements[c].value.trim()});
+  var d=await nouveauPdf(""),y=62;d.setFontSize(11);d.text("Le "+new Date().toLocaleDateString("fr-FR"),200,50,{align:"right"});
+  d.setFont("helvetica","bold");d.text("À : "+v.destinataire,15,y);d.text("Objet : "+v.objet,15,y+10);d.setFont("helvetica","normal");y+=26;
+  d.splitTextToSize(v.texte,180).forEach(function(t){if(y>270){d.addPage();y=20}d.text(t,15,y);y+=5.8});
+  y+=14;if(y>255){d.addPage();y=30}d.text("Fait pour servir et valoir ce que de droit.",15,y);d.text(v.signataire,130,y+14);d.line(130,y+32,190,y+32);
+  pied(d);d.save("lettre.pdf")}
+/* --- Rapport : calculs, phrases lisibles, enregistrement, export --- */
+ function synthese(){var p=$("periode").value,lib=$("periode").selectedOptions[0].text.toLowerCase(),ph=[],tb=[],fin=OK.indexOf("finances")>-1,act=OK.indexOf("predications")>-1;
+  var n=function(c){return filtre(lire(c,[]),p).length};
+  if(fin){var l=filtre(lire("finances",[]),p),x=totaux(l);
+   if(!l.length)ph.push("Aucune opération financière n'est enregistrée pour "+lib+".");
+   Object.keys(x.s).forEach(function(d){var e=0,dp=0,pt={};
+    l.filter(function(o){return o.devise===d}).forEach(function(o){var m=Number(o.montant)||0;if(o.type==="Dépense")dp+=m;else{e+=m;pt[o.type]=(pt[o.type]||0)+m}});
+    var top=Object.keys(pt).sort(function(a,b){return pt[b]-pt[a]})[0];
+    ph.push("En "+d+", pour "+lib+" : l'église a reçu "+nb(e)+" "+d+" et dépensé "+nb(dp)+" "+d+". "+(x.s[d]>=0?"Il reste donc "+nb(x.s[d])+" "+d+" en caisse.":"Les dépenses dépassent les recettes de "+nb(-x.s[d])+" "+d+".")+(top&&e?" La principale source est « "+top+" » ("+Math.round(pt[top]/e*100)+" % des recettes).":""));
+    tb.push(["Recettes "+d,nb(e)+" "+d],["Dépenses "+d,nb(dp)+" "+d],["Solde "+d,nb(x.s[d])+" "+d])});
+   if(l.length)ph.push(l.length+" opération(s) enregistrée(s) sur cette période.")}
+  if(act){var pr=filtre(lire("predications",[]),p),vi=n("visiteurs"),me=n("messages");
+   ph.push("Pour "+lib+" : "+pr.length+" prédication(s) publiée(s) ("+pr.filter(function(o){return genre(o.lien)==="Audio"}).length+" en audio, "+pr.filter(function(o){return genre(o.lien)==="Vidéo"}).length+" en vidéo), "+n("annonces")+" annonce(s) et "+n("evenements")+" événement(s) au calendrier.");
+   ph.push(vi+" visiteur(s) à accueillir et "+me+" message(s) ou demande(s) de prière reçu(s).");
+   tb.push(["Prédications",String(pr.length)],["Annonces",String(n("annonces"))],["Événements",String(n("evenements"))],["Visiteurs",String(vi)],["Messages et prières",String(me)],["Départements (total)",String(lire("departements",[]).length)])}
+  if(moi.role==="admin"){var mt=lire("materiel",[]),q=mt.reduce(function(a,o){return a+(Number(o.quantite)||0)},0),mal=mt.filter(function(o){return o.etat&&o.etat!=="Bon"}).length;
+   ph.push("L'inventaire compte "+q+" bien(s) en "+mt.length+" ligne(s), dont "+mal+" à réparer ou hors service. "+lire("utilisateurs",[]).length+" membre(s) sont inscrits sur le site.");
+   tb.push(["Matériel (quantité totale)",String(q)],["Matériel à réparer ou hors service",String(mal)],["Membres inscrits",String(lire("utilisateurs",[]).length)])}
+  return{type:moi.role==="pasteur"?"activite":moi.role==="tresorier"?"finance":"global",titre:(moi.role==="pasteur"?"Rapport d'activités":moi.role==="tresorier"?"Rapport financier":"Rapport global")+" · "+lib,ph:ph,tb:tb}}
+ async function pdfRapport(r){var d=await nouveauPdf(r.titre.toUpperCase()),y=66;d.setFontSize(11);
+  r.ph.forEach(function(t){d.splitTextToSize(t,180).forEach(function(x){if(y>270){d.addPage();y=20}d.text(x,15,y);y+=5.8});y+=3});
+  if(r.tb.length){d.autoTable({startY:y+4,head:[["Indicateur","Valeur"]],body:r.tb,headStyles:HS,styles:{fontSize:10},tableWidth:120,margin:{bottom:20}});y=d.lastAutoTable.finalY}
+  y+=22;if(y>250){d.addPage();y=40}d.text("Établi par "+moi.nom+" ("+ROLES[moi.role]+")",15,y);d.text("Visa du Pasteur",150,y);d.line(140,y+22,190,y+22);
+  pied(d);d.save("rapport.pdf")}
+ function vueRapport(){var r=synthese(),sv=lire("rapports",[]).sort(function(a,b){return String(b.id).localeCompare(String(a.id))});
+  $("liste").innerHTML='<div class="carte synthese" style="grid-column:1/-1"><h3>'+esc(r.titre)+'</h3>'+r.ph.map(function(t){return '<p>'+esc(t)+'</p>'}).join("")+'</div>'
+  +(r.tb.length?'<div class="carte" style="grid-column:1/-1"><table class="chiffres">'+r.tb.map(function(x){return '<tr><td>'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'}).join("")+'</table></div>':'')
+  +'<div class="outils" style="grid-column:1/-1"><button class="btn" data-a="pdf">Exporter en PDF</button><button class="btn" data-a="sauve">Enregistrer ce rapport</button><button class="lien" data-a="csv">Exporter les chiffres (CSV)</button></div>'
+  +'<h3 style="grid-column:1/-1;margin-top:10px">Rapports enregistrés</h3>'
+  +(sv.map(function(x){return '<div class="carte"><h3>'+esc(x.titre)+'</h3><p class="date">Enregistré le '+esc(x.date)+' par '+esc(x.auteur)+'</p><button class="lien" data-rp="'+esc(x.id)+'">PDF</button><button class="lien" data-rs="'+esc(x.id)+'">Supprimer</button></div>'}).join("")||'<p class="vide" style="grid-column:1/-1">Aucun rapport enregistré.</p>')}
+ function actionRapport(t){var a=t.dataset.a,rp=t.dataset.rp,rs=t.dataset.rs,sv=lire("rapports",[]);
+  if(a==="pdf")pdfRapport(synthese());
+  if(a==="csv"){var r=synthese(),c=["Indicateur;Valeur"].concat(r.tb.map(function(x){return x[0]+";"+x[1]})),b=document.createElement("a");b.href=URL.createObjectURL(new Blob(["\ufeff"+c.join("\n")],{type:"text/csv"}));b.download="rapport.csv";b.click()}
+  if(a==="sauve"){var q=synthese();sv.push({id:String(Date.now()),type:q.type,titre:q.titre,date:iso(0),auteur:moi.nom,texte:q.ph.join("\n"),chiffres:q.tb.map(function(x){return x[0]+"|"+x[1]})});garder("rapports",sv);alert("Rapport enregistré.");lister()}
+  if(rp){var o=sv.filter(function(x){return x.id===rp})[0];pdfRapport({titre:o.titre,ph:o.texte.split("\n"),tb:(o.chiffres||[]).map(function(x){return x.split("|")})})}
+  if(rs&&confirm("Supprimer ce rapport enregistré ?")){garder("rapports",sv.filter(function(x){return x.id!==rs}));lister()}}
+ /* --- Navigation --- */
+ function tuile(c){var n=S[c][1]&&c!=="lettre"||c==="visiteurs"||c==="messages"?lire(c,[]).length+" enregistré(s)":c==="membres"?"Gérer les accès":c==="rapport"?"Synthèse et export":"Rédiger";
+  return '<a class="tuile" href="#'+c+'"><span>'+IC[c]+'</span><b>'+S[c][0]+'</b><small>'+n+'</small></a>'}
+ function accueil(){k="";$("travail").hidden=true;$("accueil").hidden=false;
+  var fin=OK.indexOf("finances")>-1;
+  $("accueil").innerHTML='<div class="salut"><h2>Bonjour '+esc(moi.nom.split(" ")[0])+'</h2><span class="badge-role">'+ROLES[moi.role]+'</span></div>'+(fin?'<div class="grille">'+bilan(filtre(lire("finances",[]),"m"),"ce mois-ci")+'</div>':'')+'<div class="tuiles">'+OK.map(tuile).join("")+'</div>'}
  function champ(c){var r=c[4]?"":" required",n=c[0],t=c[2],h;
   h=t==="area"?'<textarea name="'+n+'"'+r+'></textarea>':t==="select"?'<select name="'+n+'">'+c[3].map(function(o){return '<option>'+o+'</option>'}).join("")+'</select>':t==="file"?'<input name="fichier" type="file" accept="image/*">':'<input name="'+n+'" type="'+t+'"'+(t==="number"?' step="any" min="0"':'')+r+'>';
   return '<label>'+c[1]+h+'</label>'}
- function bilan(l){var t={},s={};l.forEach(function(o){var d=o.devise,q=o.type==="Dépense"?-1:1;t[o.type+" · "+d]=(t[o.type+" · "+d]||0)+o.montant;s[d]=(s[d]||0)+q*o.montant});
-  var n=function(x){return x.toLocaleString("fr-FR")};
-  return '<div class="carte bilan"><h3>Bilan de la caisse</h3>'+Object.keys(t).map(function(c){return '<p>'+esc(c)+' : <b>'+n(t[c])+'</b></p>'}).join("")+Object.keys(s).map(function(d){return '<p class="solde">Solde '+esc(d)+' : <b>'+n(s[d])+'</b></p>'}).join("")+'</div>'}
  function membres(){var us=lire("utilisateurs",[]),ad=lire("admins",[]);
   $("liste").innerHTML=us.map(function(x){var r=(ad.filter(function(a){return a.id===x.id})[0]||{}).role||"";
-   return '<div class="carte" style="overflow-wrap:anywhere"><h3>'+esc(x.nom)+'</h3><p>'+esc(x.email||"e-mail inconnu")+'</p><select data-r="'+esc(x.id)+'" data-n="'+esc(x.nom)+'">'+[["","Membre simple"],["communication","Communication"],["caissier","Caissier"],["admin","Administrateur"]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===r?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select> <button class="lien" data-p="'+esc(x.email||"")+'">Lien de mot de passe</button></div>'}).join("")||'<p class="vide">Aucun membre.</p>'}
- function lister(){if(k==="membres")return membres();var l=lire(k,[]).sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))});
-  $("liste").innerHTML=(k==="finances"&&l.length?bilan(l):"")+(l.map(function(o){
+   return '<div class="carte" style="overflow-wrap:anywhere"><h3>'+esc(x.nom)+'</h3><p>'+esc(x.email||"e-mail inconnu")+'</p><select data-r="'+esc(x.id)+'" data-n="'+esc(x.nom)+'">'+[["","Membre simple"],["pasteur","Pasteur"],["tresorier","Trésorier"],["admin","Administrateur"]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===r?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select> <button class="lien" data-p="'+esc(x.email||"")+'">Lien de mot de passe</button></div>'}).join("")||'<p class="vide">Aucun membre.</p>'}
+ function lister(){if(k==="membres")return membres();if(k==="rapport")return vueRapport();if(k==="lettre"){$("liste").innerHTML="";return}
+  var tous=lire(k,[]),l=tri(k==="finances"?filtre(tous,$("periode").value):tous);
+  $("liste").innerHTML=(k==="finances"&&l.length?bilan(l,$("periode").selectedOptions[0].text):"")+(l.map(function(o){
    var lignes=S[k][1]?def().map(function(c){return c[2]==="file"||o[c[0]]==null||o[c[0]]===""?"":'<p><b>'+esc(c[1].split(" ")[0])+' :</b> '+esc(o[c[0]])+'</p>'}).join(""):Object.keys(o).filter(function(c){return c!=="id"}).map(function(c){return '<p><b>'+esc(c)+' :</b> '+esc(o[c])+'</p>'}).join("");
    return '<div class="carte" style="overflow-wrap:anywhere">'+(o.photo?'<img src="'+esc(o.photo)+'" alt="">':'')+lignes+(S[k][1]?'<button class="lien" data-m="'+o.id+'">Modifier</button>':'')+'<button class="lien" data-s="'+o.id+'">Supprimer</button></div>'}).join("")||'<p class="vide">Rien pour le moment.</p>'+(k==="departements"?'<button class="btn" id="base">Créer Jeunes, Mamans, Papas, Intercession</button>':''))}
- function changer(){k=$("choix").value;edit=null;f.hidden=!S[k][1];f.innerHTML=S[k][1]?def().map(champ).join("")+'<button class="btn">Enregistrer</button>':"";lister()}
- var PERM={communication:["annonces","evenements","predications","departements","documents","messages"],caissier:["finances"]};
- var OK=Object.keys(S).filter(function(c){return PERM[moi.role]?PERM[moi.role].indexOf(c)>-1:true}).filter(function(c){return c!=="membres"||moi.role==="admin"});
- await charger(OK.concat(moi.role==="admin"?["utilisateurs","admins"]:[]));
- OK.forEach(function(c){$("choix").add(new Option(S[c][0],c))});$("choix").onchange=changer;changer();
+ function ouvrir(c){k=c;edit=null;$("accueil").hidden=true;$("travail").hidden=false;$("titre-rub").textContent=IC[c]+" "+S[c][0];
+  f.hidden=!S[c][1];f.innerHTML=S[c][1]?def().map(champ).join("")+'<button class="btn">'+(c==="lettre"?"Générer la lettre en PDF":"Enregistrer")+'</button>':"";
+  $("pdf").hidden=$("csv").hidden=(c==="lettre"||c==="membres"||c==="rapport");
+  var p=$("periode");p.hidden=!(c==="finances"||c==="rapport");
+  if((c==="finances"||c==="rapport")&&!p.options.length){p.add(new Option("Toute la période",""));p.add(new Option("Ce mois-ci","m"));p.add(new Option("Cette année","a"));
+   for(var i=1;i<=12;i++){var d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1);p.add(new Option(d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),iso(0).slice(0,0)+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)))}}
+  lister()}
+ function route(){var h=location.hash.slice(1);if(OK.indexOf(h)>-1)ouvrir(h);else accueil()}
+ $("periode").onchange=lister;$("pdf").onclick=pdfListe;$("retour").onclick=function(){location.hash=""};window.onhashchange=route;
  $("csv").onclick=function(){var l=lire(k,[]);if(!l.length)return;var c=Object.keys(l[0]).filter(function(x){return x!=="photo"});
   var t=[c.join(";")].concat(l.map(function(o){return c.map(function(x){return '"'+String(o[x]==null?"":o[x]).replace(/"/g,'""')+'"'}).join(";")}));
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t.join("\n")],{type:"text/csv"}));a.download=k+".csv";a.click()};
- f.onsubmit=function(e){e.preventDefault();var l=lire(k,[]),o=l.filter(function(x){return x.id===edit})[0]||{id:String(Date.now())},p=null;
+ f.onsubmit=function(e){e.preventDefault();if(k==="lettre")return lettre();
+  var l=lire(k,[]),o=l.filter(function(x){return x.id===edit})[0]||{id:String(Date.now())},p=null;
   def().forEach(function(c){if(c[2]==="file"){p=f.elements.fichier.files[0];return}var v=f.elements[c[0]].value.trim();o[c[0]]=c[2]==="number"?Number(v):v});
   if(o.lien&&!web(o.lien))return alert("Le lien doit commencer par https://");
-  function fin(){if(l.indexOf(o)<0)l.push(o);if(garder(k,l))changer()}
-  if(p)reduire(p,600,false,function(u){o.photo=u;fin()});else if(k==="galerie"&&!o.photo)alert("Choisissez une photo.");else fin()};
+  function fin(){if(l.indexOf(o)<0)l.push(o);garder(k,l);edit=null;f.reset();lister()}
+  if(p)reduire(p,600,false,function(u){o.photo=u;fin()});else fin()};
  $("liste").onchange=async function(e){var id=e.target.dataset.r;if(!id)return;
   if(id===u.uid){alert("Vous ne pouvez pas modifier votre propre rôle.");return membres()}
   try{if(e.target.value)await setDoc(doc(db,"admins",id),{role:e.target.value,nom:e.target.dataset.n});else await deleteDoc(doc(db,"admins",id));alert("Rôle enregistré.")}catch(x){oups(x)}
   await charger(["admins"]);membres()};
  $("liste").onclick=function(e){var pm=e.target.dataset.p;
+  if(e.target.dataset.a||e.target.dataset.rp||e.target.dataset.rs)return actionRapport(e.target);
   if(pm!==undefined){if(!pm)return alert("E-mail inconnu : ce membre doit d'abord se reconnecter.");sendPasswordResetEmail(auth,pm).then(function(){alert("Lien envoyé à "+pm)},function(x){alert(msg(x))});return}
   if(e.target.id==="base"){garder("departements",["Jeunes","Mamans","Papas","Intercession"].map(function(n,i){return{id:"d"+(i+1),nom:n,description:"",responsable:"",membres:""}}));lister();return}
   var s=e.target.dataset.s,m=e.target.dataset.m,l=lire(k,[]);
   if(s&&confirm("Supprimer ?")){garder(k,l.filter(function(x){return x.id!==s}));lister()}
   if(m){var o=l.filter(function(x){return x.id===m})[0];edit=m;def().forEach(function(c){if(f.elements[c[0]])f.elements[c[0]].value=o[c[0]]==null?"":o[c[0]]});f.scrollIntoView()}};
+ route();
 }
 })();

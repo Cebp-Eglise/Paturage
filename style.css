@@ -128,3 +128,19 @@ section.bloc h2{color:var(--noir);font-size:23px}
 .pred .video,.pred .affiche,.pred .audio{border-radius:0}
 @media(min-width:900px){.pred.large{display:grid;grid-template-columns:1.5fr 1fr}.pred.large .corps{align-self:center;padding:28px}.pred.large h3{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.affiche .play{animation:none}}
+
+/* Tableau de bord */
+.salut{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.badge-role{background:var(--or);color:var(--noir);font-weight:bold;font-size:13px;border-radius:20px;padding:3px 14px}
+.tuiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:18px}
+.tuile{background:#fff;border:1px solid var(--bord);border-top:4px solid var(--or);border-radius:12px;padding:18px 14px;text-align:center;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.05);transition:transform .2s}
+.tuile:hover{transform:translateY(-4px)}
+.tuile span{font-size:32px}.tuile small{color:#8a7a60}
+.outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.outils select{padding:10px;border:1px solid #cdbf9a;border-radius:8px;font:inherit;background:#fffdf7}
+
+.synthese{background:#fff8dc;border-left:5px solid var(--or)}
+.synthese p{margin-bottom:9px;font-size:16px}
+.chiffres{width:100%;border-collapse:collapse}
+.chiffres td{padding:7px 8px;border-bottom:1px solid var(--bord)}
+.chiffres td:last-child{text-align:right;font-weight:bold}
