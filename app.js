@@ -83,7 +83,6 @@ if(za){cartes(za,recents,true);za.classList.add("entree");
  var fl=$("flash"),n=0;if(recents.length){fl.hidden=false;var tourne=function(){var s=$("flash-texte");s.textContent=recents[n++%recents.length].titre;s.classList.remove("entre");void s.offsetWidth;s.classList.add("entre")};tourne();setInterval(tourne,4500)}}
 var ze=$("zone-evenements");
 if(ze)cartes(ze,lire("evenements",[]).filter(function(a){return a.date>=iso(0)}).sort(function(a,b){return a.date.localeCompare(b.date)}).slice(0,Number(ze.dataset.limite)||50));
-if(zg){var g=lire("galerie",[]);zg.innerHTML=g.length?g.map(function(p){return '<figure><img src="'+esc(p.photo)+'" alt="'+esc(p.titre)+'"><figcaption>'+esc(p.titre)+'</figcaption></figure>'}).join(""):'<p class="vide">Aucune photo. Ajoutez-en dans Administration, rubrique Galerie.</p>'}
 
 /* ----- Formulaires contact et visiteur ----- */
 [["f-contact","messages"],["f-visiteur","visiteurs"]].forEach(function(c){var f=$(c[0]);if(!f)return;
