@@ -149,3 +149,5 @@ section.bloc h2{color:var(--noir);font-size:23px}
 .kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:6px 0}
 .kpi{background:#fff;border:1px solid var(--bord);border-left:5px solid var(--or);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column}
 .kpi small,.kpi span{color:#8a7a60;font-size:12px}.kpi b{font-size:20px;overflow-wrap:anywhere}
+
+#liste .carte>img{width:80px;height:80px;object-fit:cover;border-radius:50%;margin-bottom:8px;border:2px solid var(--or)}
