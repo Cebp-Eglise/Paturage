@@ -8,7 +8,7 @@ var esc=function(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){r
 var cache={};
 function lire(k,d){return cache[k]?JSON.parse(JSON.stringify(cache[k])):d}
 var oups=function(x){console.error(x);alert("Enregistrement refusé : vérifiez vos droits et les règles Firestore.")};
-async function charger(noms){await Promise.all(noms.map(async function(n){try{var sn=await getDocs(n==="journal"?query(collection(db,n),orderBy("date","desc"),limit(300)):n==="rapports"&&moi.role!=="admin"?query(collection(db,n),moi.role==="pasteur"?where("type","in",["activite","finance"]):where("type","==","finance")):collection(db,n));cache[n]=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o})}catch(e){cache[n]=[];console.error(n,e)}}))}
+async function charger(noms){await Promise.all(noms.map(async function(n){try{var sn=await getDocs(n==="presences"?query(collection(db,n),orderBy("date","desc"),limit(24)):n==="journal"?query(collection(db,n),orderBy("date","desc"),limit(300)):n==="rapports"&&moi.role!=="admin"?query(collection(db,n),moi.role==="pasteur"?where("type","in",["activite","finance"]):where("type","==","finance")):collection(db,n));cache[n]=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o})}catch(e){cache[n]=[];console.error(n,e)}}))}
 function trace(a,d){try{if(!u)return;setDoc(doc(db,"journal",Date.now()+"-"+Math.random().toString(36).slice(2,6)),{date:new Date().toISOString(),uid:u.uid,nom:moi?moi.nom:"",role:(moi&&moi.role)||"membre",action:a,detail:String(d).slice(0,200)}).catch(function(){})}catch(e){}}
 function garder(k,l){var av=cache[k]||[],ids={};
  l.forEach(function(o){ids[o.id]=1;var a=av.filter(function(x){return x.id===o.id})[0];if(!a||JSON.stringify(a)!==JSON.stringify(o)){var c=Object.assign({},o);delete c.id;setDoc(doc(db,k,String(o.id)),c).catch(oups);trace(a?"Modification":"Ajout",k+" · "+(o.titre||o.nom||o.matricule||o.id))}});
@@ -141,14 +141,15 @@ if($("zone")){
   materiel:["Matériel et instruments",[["titre","Nom du bien","text"],["categorie","Catégorie","select",["Instrument de musique","Sonorisation","Mobilier","Autre"]],["quantite","Quantité","number"],["etat","État","select",["Bon","À réparer","Hors service"]],["date","Date d'acquisition","date",0,1],["texte","Remarques","area",0,1]]],
   finances:["Caisse et offrandes",[["type","Type","select",["Offrande","Dîme","Cotisation","Contribution","Don","Dépense"]],["membre","Membre, donateur ou bénéficiaire","text",0,1],["montant","Montant","number"],["devise","Devise","select",["FC","USD"]],["date","Date","date"],["texte","Note","area",0,1]]],
   familles:["Familles et membres",[["numero","N° de famille (automatique si vide)","text",0,1],["nom","Nom de la famille","text"],["chef","Chef de famille (nom et prénoms)","text"],["epouse","Épouse","text",0,1],["quartier","Quartier ou commune","text"],["adresse","Adresse","text",0,1],["telephone","Téléphone","text",0,1],["hommes","Hommes","number",0,1],["femmes","Femmes","number",0,1],["garcons","Garçons","number",0,1],["filles","Filles","number",0,1],["dateEntree","Date d'entrée dans l'église","date",0,1],["statut","Statut","select",["Actif","Nouveau","Transféré","Décédé"]],["texte","Observations","area",0,1]]],
+  presences:["Liste de présence"],suivi:["Suivi des membres (zones)"],
   visiteurs:["Visiteurs à accueillir"],messages:["Messages et prières"],membres:["Comptes et rôles"],journal:["Journal d'activités"],
   rapport:["Rapport et synthèse"],
   lettre:["Lettre officielle (PDF)",[["destinataire","Destinataire","text"],["objet","Objet","text"],["texte","Texte de la lettre","area"],["signataire","Signataire (nom et fonction)","text"]]]
  };
- var IC={annonces:"📣",evenements:"📅",predications:"🎙️",departements:"👥",documents:"📄",materiel:"🎸",finances:"💰",visiteurs:"🙋",messages:"✉️",membres:"🔑",lettre:"📝",rapport:"📊",familles:"👨‍👩‍👧",personnes:"🪪",journal:"🧾"};
- var PERM={pasteur:["annonces","evenements","predications","departements","documents","visiteurs","messages","familles","personnes","finances","rapport","lettre"],tresorier:["finances","rapport","lettre"],secretaire:["familles","personnes","lettre"]};
+ var IC={annonces:"📣",evenements:"📅",predications:"🎙️",departements:"👥",documents:"📄",materiel:"🎸",finances:"💰",visiteurs:"🙋",messages:"✉️",membres:"🔑",lettre:"📝",rapport:"📊",familles:"👨‍👩‍👧",personnes:"🪪",journal:"🧾",presences:"✅",suivi:"🚦"};
+ var PERM={pasteur:["annonces","evenements","predications","departements","documents","visiteurs","messages","familles","personnes","presences","suivi","finances","rapport","lettre"],tresorier:["finances","rapport","lettre"],secretaire:["familles","personnes","presences","suivi","lettre"]};
  var OK=Object.keys(S).filter(function(c){return moi.role==="admin"?true:PERM[moi.role].indexOf(c)>-1});
- var lst=OK.filter(function(c){return c!=="lettre"&&c!=="membres"&&c!=="rapport"}).concat(["rapports"],moi.role==="admin"?["utilisateurs","admins"]:[],OK.indexOf("finances")>-1?["delegations"]:[],OK.indexOf("personnes")>-1?["familles","departements"]:[]);
+ var lst=OK.filter(function(c){return c!=="lettre"&&c!=="membres"&&c!=="rapport"&&c!=="suivi"}).concat(["rapports"],moi.role==="admin"?["utilisateurs","admins"]:[],OK.indexOf("finances")>-1?["delegations"]:[],OK.indexOf("personnes")>-1?["familles","departements"]:[]);
  await charger(lst.filter(function(x,i){return lst.indexOf(x)===i}));
  $("etat").hidden=true;$("zone").hidden=false;
  var k="",edit=null,f=$("f"),HS={fillColor:[20,13,8],textColor:[232,197,71]};
@@ -193,25 +194,51 @@ if($("zone")){
  function membresDe(nom){var m=lire("personnes",[]).filter(function(p){return p.departement===nom});return m.length?'<p><b>Membres :</b> '+m.map(function(p){return esc(p.prenom+" "+p.nom)}).join(", ")+'</p>':'<p class="vide">Aucun membre affecté.</p>'}
  var imgData=function(src){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})};
  async function rond(src){var i=await imgData(src);if(!i)return null;var c=document.createElement("canvas"),T=300,m=Math.min(i.width,i.height);c.width=c.height=T;var x=c.getContext("2d");x.beginPath();x.arc(T/2,T/2,T/2,0,7);x.clip();x.drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,T,T);return c.toDataURL("image/png")}
+ var PASTEUR="Pasteur Eva Glaude TSHIMBOMBO";
+ function badge(){var c=document.createElement("canvas"),S=420,m=S/2,x=c.getContext("2d");c.width=c.height=S;
+  var g=x.createLinearGradient(0,0,S,S);g.addColorStop(0,"#fff3b8");g.addColorStop(.3,"#e8c547");g.addColorStop(.55,"#a87d17");g.addColorStop(.8,"#f3d56a");g.addColorStop(1,"#9a7412");
+  x.strokeStyle=g;x.lineWidth=4;for(var i=0;i<90;i++){var a=i/90*Math.PI*2,r2=m*(i%2?.93:.99);x.beginPath();x.moveTo(m+m*.74*Math.cos(a),m+m*.74*Math.sin(a));x.lineTo(m+r2*Math.cos(a),m+r2*Math.sin(a));x.stroke()}
+  x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=12;x.fillStyle=g;x.beginPath();x.arc(m,m,m*.72,0,7);x.fill();x.shadowBlur=0;
+  x.lineWidth=6;x.strokeStyle="rgba(255,255,255,.6)";x.beginPath();x.arc(m,m,m*.6,0,7);x.stroke();x.strokeStyle="rgba(120,85,10,.5)";x.beginPath();x.arc(m,m,m*.56,0,7);x.stroke();
+  var g2=x.createRadialGradient(m*.8,m*.75,10,m,m,m*.55);g2.addColorStop(0,"#fff6c8");g2.addColorStop(.55,"#e2bb3b");g2.addColorStop(1,"#b08a1c");x.fillStyle=g2;x.beginPath();x.arc(m,m,m*.55,0,7);x.fill();
+  x.save();x.beginPath();x.arc(m,m,m*.72,0,7);x.clip();var g3=x.createLinearGradient(0,0,S,S);g3.addColorStop(0,"rgba(255,255,255,0)");g3.addColorStop(.36,"rgba(255,255,255,.55)");g3.addColorStop(.46,"rgba(255,255,255,0)");x.fillStyle=g3;x.fillRect(0,0,S,S);x.restore();
+  return c.toDataURL("image/png")}
+ async function filigrane(){var i=await imgData("logo.png");if(!i)return null;var c=document.createElement("canvas");c.width=c.height=400;var x=c.getContext("2d");x.drawImage(i,0,0,400,400);
+  var im=x.getImageData(0,0,400,400),p=im.data;for(var k=0;k<p.length;k+=4){var l=(p[k]+p[k+1]+p[k+2])/3,a=l<70?0:Math.min(1,(l-70)/110);p[k]=200;p[k+1]=160;p[k+2]=40;p[k+3]=Math.round(a*60)}
+  x.putImageData(im,0,0);return c.toDataURL("image/png")}
  async function carte(id){var o=lire("personnes",[]).filter(function(x){return x.id===id})[0];if(!o)return;
   try{if(!window.jspdf){await script("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await script("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js")}if(!window.QRious)await script("https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js")}catch(e){return alert("Impossible de charger l'outil PDF (connexion internet ?).")}
-  var d=new window.jspdf.jsPDF({unit:"mm",format:[85.6,54],orientation:"landscape"});
-  function fond(){d.setFillColor(20,13,8);d.rect(0,0,85.6,54,"F");
-   try{d.setGState(new d.GState({opacity:.13}));d.setDrawColor(232,197,71);d.setLineWidth(.2);for(var i=-54;i<86;i+=3)d.line(i,54,i+54,0);d.setGState(new d.GState({opacity:1}))}catch(e){}
-   d.setDrawColor(232,197,71);d.setLineWidth(.6);d.roundedRect(1.5,1.5,82.6,51,3,3,"S");d.setLineWidth(.2);d.roundedRect(2.6,2.6,80.4,48.8,2.2,2.2,"S")}
-  fond();var lg=await imgData("logo.png");if(lg)d.addImage(lg,"PNG",6,5,11,11);
-  d.setTextColor(232,197,71);d.setFont("helvetica","bold");d.setFontSize(7.2);d.text("CITÉ ÉVANGÉLIQUE LE BON PÂTURAGE",19,9.5);d.setFont("helvetica","normal");d.setFontSize(5.6);d.text("Agréable Asile · Compassion · Amour · Enseignement",19,13);
-  d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(10);d.text(d.splitTextToSize([o.prenom,o.nom,o.postnom].filter(Boolean).join(" "),44),8,27);
-  d.setFont("helvetica","normal");d.setFontSize(7);d.setTextColor(232,197,71);d.text("Matricule : "+o.matricule,8,38);d.setTextColor(255,255,255);
-  if(o.departement&&o.departement!=="—")d.text("Département : "+o.departement,8,42.5);if(o.fonction)d.text(o.fonction,8,46.5);
+  var d=new window.jspdf.jsPDF({unit:"mm",format:[85.6,54],orientation:"landscape"}),NV=[16,38,84],OG=[200,155,50],SL=[62,84,120],fd=function(v){return v?new Date(v+"T12:00").toLocaleDateString("fr-FR"):""};
+  function fit(t,w,z){d.setFontSize(z);while(d.getTextWidth(t)>w&&z>4.5){z-=.3;d.setFontSize(z)}}
+  function fond(h){d.setFillColor(240,247,255);d.rect(0,0,85.6,54,"F");
+   for(var i=0;i<43;i++){var t=i/42;d.setFillColor(Math.round(16-2*t),Math.round(38+52*t),Math.round(84+71*t));d.rect(i*2,0,2.2,h,"F")}
+   d.setFillColor(OG[0],OG[1],OG[2]);d.rect(0,h,85.6,.7,"F");d.rect(0,52.6,85.6,.5,"F");d.setFillColor(14,86,150);d.rect(0,53.1,85.6,.9,"F");
+   d.setDrawColor(190,214,240);d.setLineWidth(.12);for(var r=12;r<=31;r+=1.6)d.circle(92,60,r,"S")}
+  function entete(){if(lg)d.addImage(lg,"PNG",5,1.6,11,11);d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(6.8);d.text("CITÉ ÉVANGÉLIQUE LE BON PÂTURAGE",18,6.4);d.setFont("helvetica","normal");d.setFontSize(4.6);d.setTextColor(255,222,130);d.text("Agréable Asile · Compassion · Amour · Enseignement",18,10)}
+  var fl=await filigrane(),lg=await imgData("logo.png");
+  /* Recto */
+  fond(14.5);if(fl)d.addImage(fl,"PNG",44,12,32,32);entete();
+  d.setFont("helvetica","bold");d.setFontSize(5.6);d.setTextColor(OG[0]-10,OG[1]-10,OG[2]-10);d.text("CARTE DE MEMBRE",36,20);d.setDrawColor(OG[0],OG[1],OG[2]);d.setLineWidth(.5);d.line(36,21.3,46,21.3);
   var ph=o.photo?await rond(o.photo):null;
-  if(ph)d.addImage(ph,"PNG",56,16,26,26);else{d.setFillColor(59,43,30);d.circle(69,29,13,"F");d.setTextColor(232,197,71);d.setFontSize(16);d.text(((o.prenom||"")[0]||"")+((o.nom||"")[0]||""),69,31,{align:"center"})}
-  d.setDrawColor(232,197,71);d.setLineWidth(.9);d.circle(69,29,13.4,"S");
-  d.addPage([85.6,54],"landscape");fond();
+  if(ph)d.addImage(ph,"PNG",8,22,23,23);else{d.setFillColor(222,232,246);d.circle(19.5,33.5,11.5,"F");d.setTextColor(SL[0],SL[1],SL[2]);d.setFontSize(15);d.text(((o.prenom||"")[0]||"")+((o.nom||"")[0]||""),19.5,36,{align:"center"})}
+  d.setDrawColor(OG[0],OG[1],OG[2]);d.setLineWidth(.9);d.circle(19.5,33.5,11.9,"S");
+  d.setFont("helvetica","bold");d.setFontSize(7);d.setTextColor(NV[0],NV[1],NV[2]);d.text(o.matricule,19.5,49.6,{align:"center"});
+  var cp=function(lab,val,x,y,z,gras,w){d.setFont("helvetica","normal");d.setFontSize(4.4);d.setTextColor(SL[0],SL[1],SL[2]);d.text(lab,x,y);d.setFont("helvetica",gras?"bold":"normal");d.setTextColor(NV[0],NV[1],NV[2]);fit(val,w,z);d.text(val,x,y+3.6)};
+  cp("NOM",[o.nom,o.postnom].filter(Boolean).join(" ")||"—",36,25,8.2,1,42);
+  cp("PRÉNOM",o.prenom||"—",36,32,7.4,1,42);
+  cp("DÉPARTEMENT",(o.departement&&o.departement!=="—"?o.departement:"—")+(o.fonction?" · "+o.fonction:""),36,39,7.4,1,30);
+  cp("INTÉGRATION",fd(o.dateIntegration)||"—",36,46.2,6.6,0,18);cp("ÉMISE LE",new Date().toLocaleDateString("fr-FR"),57,46.2,6.6,0,18);
+  d.addImage(badge(),"PNG",68,34,11,11);
+  /* Verso */
+  d.addPage([85.6,54],"landscape");fond(14.5);if(fl)d.addImage(fl,"PNG",44,12,32,32);entete();
   var qr=new window.QRious({value:o.matricule,size:240,level:"M"}).toDataURL();
-  d.setFillColor(255,255,255);d.roundedRect(29.8,6,26,26,2,2,"F");d.addImage(qr,"PNG",31,7.2,23.6,23.6);
-  d.setTextColor(232,197,71);d.setFont("helvetica","bold");d.setFontSize(8);d.text(o.matricule,42.8,37,{align:"center"});
-  d.setFont("helvetica","normal");d.setFontSize(5.4);d.setTextColor(255,255,255);d.text(["Carte personnelle de la Cité Évangélique Le Bon Pâturage.","En cas de perte, merci de la rapporter : Bloc Kasavubu 1, avenue Kafaya","Tél. +243 974 105 575 · Émise le "+new Date().toLocaleDateString("fr-FR")],42.8,42,{align:"center"});
+  d.setFillColor(255,255,255);d.rect(7,19,26,26,"F");d.addImage(qr,"PNG",8.2,20.2,23.6,23.6);
+  d.setFont("helvetica","bold");d.setFontSize(7.6);d.setTextColor(NV[0],NV[1],NV[2]);d.text(o.matricule,20,49.6,{align:"center"});
+  d.setFontSize(7);d.text("CARTE DE MEMBRE",38,22.6);d.setDrawColor(OG[0],OG[1],OG[2]);d.setLineWidth(.4);d.line(38,24,79,24);
+  d.setFont("helvetica","normal");d.setFontSize(5.1);d.text(d.splitTextToSize("Carte personnelle et incessible, valable tant que le titulaire est membre de l'église.",41),38,28);
+  d.text(d.splitTextToSize("En cas de perte ou de découverte, merci de la rapporter à l'église.",41),38,34.2);
+  d.setFont("helvetica","bold");d.text("Tél. +243 974 105 575",38,40.4);
+  d.setDrawColor(NV[0],NV[1],NV[2]);d.setLineWidth(.2);d.line(50,46.2,79,46.2);d.setFontSize(4.8);d.text(PASTEUR,64.5,48.6,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(4.2);d.setTextColor(SL[0],SL[1],SL[2]);d.text("Signature du pasteur",64.5,50.9,{align:"center"});
   d.save("carte-"+o.matricule+".pdf");trace("Carte imprimée",o.matricule)}
  function somme(l,c){return l.reduce(function(a,o){return a+(Number(o[c])||0)},0)}
  function denombrement(l){var q={};l.forEach(function(o){var z=o.quartier||"Non précisé";q[z]=(q[z]||0)+1});
@@ -222,9 +249,51 @@ if($("zone")){
   var y=d.lastAutoTable.finalY+16;if(y>250){d.addPage();y=40}
   d.setFontSize(10);d.text("Responsable : "+moi.nom,15,y);d.text("Mise à jour : "+new Date().toLocaleDateString("fr-FR"),15,y+7);d.text("Le Pasteur",150,y);d.line(140,y+22,190,y+22);
   pied(d);d.save("fiche-familles.pdf")}
+ /* --- Présences et suivi --- */
+ var ENF=13,JEU=35,seance=null,ACTS=["Culte d'enseignement","Veillée des héros","Culte d'action de grâce","Réunion de département","Autre activité"],LIB={enfant:"Enfant",jeune:"Jeune",homme:"Homme",femme:"Femme",nc:"Non classé"};
+ var actifs=function(){return lire("personnes",[]).filter(function(p){return p.statut!=="Archivé"&&p.statut!=="Transféré"}).sort(function(a,b){return String(a.nom).localeCompare(String(b.nom))})};
+ function cat(p){var a=p.naissance?Math.floor((Date.now()-new Date(p.naissance+"T12:00"))/31557600000):-1,g=p.sexe==="Féminin"?"F":p.sexe==="Masculin"?"M":"";
+  if(a<0||!g)return "nc";if(a<ENF)return "enfant";if(a<=JEU)return "jeune";return g==="M"?"homme":"femme"}
+ function statsP(et){var r={enfant:0,jeune:0,homme:0,femme:0,nc:0,P:0,E:0};actifs().forEach(function(p){var e=et[p.matricule];if(e==="P"){r.P++;r[cat(p)]++}else if(e==="E")r.E++});return r}
+ function majPresence(){var q=($("pr-q")?$("pr-q").value:"").toLowerCase(),r=statsP(seance.etat),tot=actifs().length;
+  $("pr-stats").innerHTML='<h3>'+esc(seance.activite)+' · '+esc(fr(seance.date))+'</h3>'+(seance.existe?'<p class="date">Liste déjà enregistrée : vous la modifiez, aucun doublon n\'est créé.</p>':'')+'<p><b>'+r.P+'</b> présent(s) · '+r.E+' excusé(s) · '+(tot-r.P-r.E)+' absent(s) sur '+tot+' membres</p><p>Enfants : <b>'+r.enfant+'</b> · Jeunes : <b>'+r.jeune+'</b> · Hommes : <b>'+r.homme+'</b> · Femmes : <b>'+r.femme+'</b>'+(r.nc?' · Non classés : '+r.nc:'')+'</p>';
+  var l=actifs().filter(function(p){return !q||(p.nom+" "+(p.postnom||"")+" "+(p.prenom||"")+" "+p.matricule).toLowerCase().indexOf(q)>-1});
+  $("pr-liste").innerHTML=l.slice(0,150).map(function(p){var e=seance.etat[p.matricule];return '<div class="ligne-pr"><span><b>'+esc(p.matricule)+'</b> '+esc([p.nom,p.postnom,p.prenom].filter(Boolean).join(" "))+' <small>'+LIB[cat(p)]+'</small></span><button type="button" class="pill '+(e||"A")+'" data-pr="'+esc(p.matricule)+'">'+(e==="P"?"Présent":e==="E"?"Excusé":"Absent")+'</button></div>'}).join("")+(l.length>150?'<p class="vide">'+(l.length-150)+' autres membres : affinez la recherche ou pointez le matricule.</p>':"")||'<p class="vide">Aucun membre. Créez d\'abord les fiches.</p>'}
+ function vuePresence(){var h='<div class="carte" style="grid-column:1/-1"><div class="outils"><input type="date" id="pr-date" value="'+(seance?seance.date:iso(0))+'"><select id="pr-act">'+ACTS.map(function(a){return '<option'+(seance&&seance.activite===a?' selected':'')+'>'+a+'</option>'}).join("")+'</select><button type="button" class="btn" data-x="open">Ouvrir la liste</button></div></div>';
+  if(seance)h+='<div class="carte" style="grid-column:1/-1"><div id="pr-stats"></div><div class="outils"><input id="pr-pt" placeholder="Pointer un matricule puis Entrée"><input id="pr-q" type="search" placeholder="Rechercher un nom"><label>Visiteurs <input id="pr-vis" type="number" min="0" value="'+seance.visiteurs+'" style="width:80px"></label></div><div class="outils"><button type="button" class="btn" data-x="save">Enregistrer la liste</button><button type="button" class="lien" data-x="pdf">PDF de la liste</button><button type="button" class="lien" data-x="all">Tout marquer présent</button></div><div id="pr-liste"></div></div>';
+  $("liste").innerHTML=h;if(seance)majPresence()}
+ async function ouvrirSeance(){var dt=$("pr-date").value,ac=$("pr-act").value,id=dt+"_"+ac.replace(/[^a-z0-9]+/gi,"-").toLowerCase(),sn=null;
+  try{sn=await getDoc(doc(db,"presences",id))}catch(e){}
+  var d0=sn&&sn.exists()?sn.data():{},et={};(d0.presents||[]).forEach(function(m){et[m]="P"});(d0.excuses||[]).forEach(function(m){et[m]="E"});
+  seance={id:id,date:dt,activite:ac,etat:et,visiteurs:d0.visiteurs||0,existe:!!(d0.presents||d0.excuses)};vuePresence()}
+ async function enregistrerSeance(){var r=statsP(seance.etat),pr=[],ex=[];Object.keys(seance.etat).forEach(function(m){(seance.etat[m]==="P"?pr:ex).push(m)});
+  var dt={date:seance.date,activite:seance.activite,presents:pr,excuses:ex,visiteurs:seance.visiteurs,enfants:r.enfant,jeunes:r.jeune,hommes:r.homme,femmes:r.femme,nonClasses:r.nc,total:pr.length+seance.visiteurs,auteur:moi.nom};
+  try{await setDoc(doc(db,"presences",seance.id),dt);dt.id=seance.id;cache.presences=lire("presences",[]).filter(function(x){return x.id!==seance.id}).concat([dt]);seance.existe=true;trace("Liste de présence",seance.id);alert("Liste enregistrée.");majPresence()}catch(x){oups(x)}}
+ async function pdfPresence(){var L=actifs(),d=await nouveauPdf("LISTE DE PRÉSENCE"),r=statsP(seance.etat);
+  d.setFontSize(10);d.text(seance.activite+" · "+fr(seance.date),15,63);
+  d.autoTable({startY:67,head:[["N°","Matricule","Nom et postnom","Prénom","Catégorie","Statut","Observation"]],body:L.map(function(p,i){var e=seance.etat[p.matricule];return[i+1,p.matricule,[p.nom,p.postnom].filter(Boolean).join(" "),p.prenom||"",LIB[cat(p)],e==="P"?"Présent":e==="E"?"Excusé":"Absent",""]}),headStyles:HS,styles:{fontSize:8},margin:{bottom:20}});
+  d.autoTable({startY:d.lastAutoTable.finalY+10,head:[["Récapitulatif","Total"]],body:[["Présents",r.P],["Excusés",r.E],["Absents",L.length-r.P-r.E],["Visiteurs",seance.visiteurs],["Total des personnes présentes",r.P+seance.visiteurs],["Enfants présents",r.enfant],["Jeunes présents",r.jeune],["Hommes présents",r.homme],["Femmes présentes",r.femme]],headStyles:HS,styles:{fontSize:10},tableWidth:100,margin:{bottom:20}});
+  pied(d);d.save("presence-"+seance.id+".pdf")}
+ function actionPresence(t){var x=t.dataset.x,m=t.dataset.pr;
+  if(m&&seance){var c=seance.etat[m];if(!c)seance.etat[m]="P";else if(c==="P")seance.etat[m]="E";else delete seance.etat[m];majPresence();return true}
+  if(x==="open"){ouvrirSeance();return true}
+  if(x==="save"){enregistrerSeance();return true}
+  if(x==="pdf"){pdfPresence();return true}
+  if(x==="all"){actifs().forEach(function(p){seance.etat[p.matricule]="P"});majPresence();return true}
+  return false}
+ $("liste").oninput=function(e){if(e.target.id==="pr-q")majPresence();if(e.target.id==="pr-vis")seance.visiteurs=Math.max(0,parseInt(e.target.value)||0)};
+ $("liste").onkeydown=function(e){if(e.key!=="Enter"||e.target.id!=="pr-pt")return;e.preventDefault();var m=e.target.value.trim().toUpperCase();if(/^\d+$/.test(m))m="BP-"+("0000"+m).slice(-4);
+  var p=actifs().filter(function(x){return x.matricule===m})[0];if(!p)return alert("Matricule inconnu : "+m);seance.etat[m]="P";e.target.value="";majPresence();$("pr-pt").focus()};
+ function zones(){var ss=lire("presences",[]).sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,4);if(ss.length<2)return null;
+  var n=ss.length,rouge=[],vert=[];actifs().forEach(function(p){var pr=0,ex=0;ss.forEach(function(x){if((x.presents||[]).indexOf(p.matricule)>-1)pr++;else if((x.excuses||[]).indexOf(p.matricule)>-1)ex++});
+   if(!pr&&!ex)rouge.push(p);else if(pr>=Math.ceil(n*.75))vert.push(p)});return{n:n,rouge:rouge,vert:vert}}
+ function vueSuivi(){var z=zones();if(!z){$("liste").innerHTML='<p class="vide" style="grid-column:1/-1">Enregistrez au moins deux listes de présence pour voir les zones rouge et verte.</p>';return}
+  var nm=function(p){return esc([p.prenom,p.nom].filter(Boolean).join(" "))+" ("+esc(p.matricule)+")"};
+  $("liste").innerHTML='<div class="carte" style="grid-column:1/-1;border-left:5px solid #b3261e"><h3>Zone rouge : à visiter ('+z.rouge.length+')</h3><p class="date">Absents sans excuse aux '+z.n+' dernières séances.</p>'+(z.rouge.map(function(p){return '<p>'+nm(p)+(p.telephone?' · '+esc(p.telephone):'')+(p.departement&&p.departement!=="—"?' · '+esc(p.departement):'')+'</p>'}).join("")||'<p class="vide">Personne.</p>')+'</div><div class="carte" style="grid-column:1/-1;border-left:5px solid #2e7d32"><h3>Zone verte : fidèles ('+z.vert.length+')</h3><p class="date">Présents à au moins 3 séances sur 4.</p><p>'+(z.vert.map(nm).join(", ")||"Personne.")+'</p></div>'}
  function kpis(){var c=[],F=lire("finances",[]),fam=lire("familles",[]),bil=function(x){return Object.keys(x).map(function(d){return nb(x[d])+" "+d}).join(" · ")||"0"};
   if(OK.indexOf("finances")>-1)c.push(["En caisse",bil(totaux(F).s),"solde total"],["Ce mois-ci",bil(totaux(filtre(F,"m")).s),"entrées moins dépenses"],["Cette année",bil(totaux(filtre(F,"a")).s),"bilan annuel"]);
   if(OK.indexOf("familles")>-1)c.push(["Familles",String(fam.length),"enregistrées"],["Personnes",String(somme(fam,"total")),"recensées"]);
+  if(OK.indexOf("presences")>-1){var zn=zones();if(zn)c.push(["Zone rouge",String(zn.rouge.length),"membres à visiter"],["Zone verte",String(zn.vert.length),"membres fidèles"])}
   if(OK.indexOf("personnes")>-1)c.push(["Membres inscrits",String(lire("personnes",[]).length),"fiches individuelles"]);
   if(OK.indexOf("materiel")>-1){var mt=lire("materiel",[]);c.push(["Matériel à réparer",String(mt.filter(function(o){return o.etat&&o.etat!=="Bon"}).length),"sur "+mt.length+" ligne(s)"])}
   if(OK.indexOf("annonces")>-1)c.push(["Annonces récentes",String(filtre(lire("annonces",[]),"m").length),"ce mois-ci"]);
@@ -244,6 +313,10 @@ if($("zone")){
    ph.push("Pour "+lib+" : "+pr.length+" prédication(s) publiée(s) ("+pr.filter(function(o){return genre(o.lien)==="Audio"}).length+" en audio, "+pr.filter(function(o){return genre(o.lien)==="Vidéo"}).length+" en vidéo), "+n("annonces")+" annonce(s) et "+n("evenements")+" événement(s) au calendrier.");
    ph.push(vi+" visiteur(s) à accueillir et "+me+" message(s) ou demande(s) de prière reçu(s).");
    tb.push(["Prédications",String(pr.length)],["Annonces",String(n("annonces"))],["Événements",String(n("evenements"))],["Visiteurs",String(vi)],["Messages et prières",String(me)],["Départements (total)",String(lire("departements",[]).length)])}
+  if(act&&OK.indexOf("presences")>-1){var sp=filtre(lire("presences",[]),p).sort(function(a,b){return b.date.localeCompare(a.date)});
+   if(sp.length){var moy=Math.round(sp.reduce(function(a,x){return a+(x.total||0)},0)/sp.length),dz=sp[0];
+    ph.push("Présences : "+sp.length+" liste(s) enregistrée(s) pour "+lib+", avec une moyenne de "+moy+" personne(s) par séance. Dernière séance ("+dz.activite+", "+fr(dz.date)+") : "+(dz.presents||[]).length+" membre(s) présent(s) dont "+(dz.enfants||0)+" enfant(s), "+(dz.jeunes||0)+" jeune(s), "+(dz.hommes||0)+" homme(s) et "+(dz.femmes||0)+" femme(s), plus "+(dz.visiteurs||0)+" visiteur(s).");
+    tb.push(["Séances enregistrées",String(sp.length)],["Moyenne de présence",String(moy)])}}
   if(OK.indexOf("familles")>-1){var fa=lire("familles",[]);ph.push("L'église compte "+fa.length+" famille(s), soit "+somme(fa,"total")+" personne(s) : "+somme(fa,"hommes")+" homme(s), "+somme(fa,"femmes")+" femme(s), "+somme(fa,"garcons")+" garçon(s) et "+somme(fa,"filles")+" fille(s).");tb.push(["Familles",String(fa.length)],["Personnes recensées",String(somme(fa,"total"))])}
   if(moi.role==="admin"){var mt=lire("materiel",[]),q=mt.reduce(function(a,o){return a+(Number(o.quantite)||0)},0),mal=mt.filter(function(o){return o.etat&&o.etat!=="Bon"}).length;
    ph.push("L'inventaire compte "+q+" bien(s) en "+mt.length+" ligne(s), dont "+mal+" à réparer ou hors service. "+lire("utilisateurs",[]).length+" membre(s) sont inscrits sur le site.");
@@ -267,7 +340,7 @@ if($("zone")){
   if(rp){var o=sv.filter(function(x){return x.id===rp})[0];pdfRapport({titre:o.titre,ph:o.texte.split("\n"),tb:(o.chiffres||[]).map(function(x){return x.split("|")})})}
   if(rs&&confirm("Supprimer ce rapport enregistré ?")){garder("rapports",sv.filter(function(x){return x.id!==rs}));lister()}}
  /* --- Navigation --- */
- function tuile(c){var n=S[c][1]&&c!=="lettre"||c==="visiteurs"||c==="messages"?lire(c,[]).length+" enregistré(s)":c==="membres"?"Gérer les accès":c==="rapport"?"Synthèse et export":"Rédiger";
+ function tuile(c){var n=S[c][1]&&c!=="lettre"||c==="visiteurs"||c==="messages"?lire(c,[]).length+" enregistré(s)":c==="membres"?"Gérer les accès":c==="rapport"?"Synthèse et export":c==="presences"?"Faire l'appel":c==="suivi"?"Zones rouge et verte":"Rédiger";
   return '<a class="tuile" href="#'+c+'"><span>'+IC[c]+'</span><b>'+S[c][0]+'</b><small>'+n+'</small></a>'}
  function accueil(){k="";$("travail").hidden=true;$("accueil").hidden=false;
   var fin=OK.indexOf("finances")>-1;
@@ -278,14 +351,14 @@ if($("zone")){
  function membres(){var us=lire("utilisateurs",[]),ad=lire("admins",[]);
   $("liste").innerHTML=us.map(function(x){var r=(ad.filter(function(a){return a.id===x.id})[0]||{}).role||"";
    return '<div class="carte" style="overflow-wrap:anywhere"><h3>'+esc(x.nom)+'</h3><p>'+esc(x.email||"e-mail inconnu")+'</p><select data-r="'+esc(x.id)+'" data-n="'+esc(x.nom)+'">'+[["","Membre simple"],["pasteur","Pasteur"],["tresorier","Trésorier"],["secretaire","Secrétaire"],["admin","Administrateur"]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===r?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select> <button class="lien" data-p="'+esc(x.email||"")+'">Lien de mot de passe</button></div>'}).join("")||'<p class="vide">Aucun membre.</p>'}
- function lister(){if(k==="membres")return membres();if(k==="rapport")return vueRapport();if(k==="lettre"){$("liste").innerHTML="";return}
+ function lister(){if(k==="presences")return vuePresence();if(k==="suivi")return vueSuivi();if(k==="membres")return membres();if(k==="rapport")return vueRapport();if(k==="lettre"){$("liste").innerHTML="";return}
   var tous=lire(k,[]),l=tri(k==="finances"?filtre(tous,$("periode").value):tous);
   $("liste").innerHTML=(k==="finances"&&l.length?bilan(l,$("periode").selectedOptions[0].text):"")+(k==="finances"&&(moi.role==="admin"||moi.role==="tresorier")?'<div class="carte" style="grid-column:1/-1"><b>Délégation de la caisse :</b> '+(delegue()?"le pasteur peut saisir et modifier les opérations.":"le pasteur consulte seulement (lecture seule).")+' <button class="lien" data-d="1">'+(delegue()?"Retirer la délégation":"Déléguer au pasteur")+'</button><br><small>L\'administrateur a toujours accès à la caisse.</small></div>':"")+(k==="familles"&&l.length?denombrement(l):"")+(l.map(function(o){
    var lignes=S[k][1]?def().map(function(c){return c[2]==="file"||o[c[0]]==null||o[c[0]]===""?"":'<p><b>'+esc(c[1].split(" ")[0])+' :</b> '+esc(o[c[0]])+'</p>'}).join(""):Object.keys(o).filter(function(c){return c!=="id"}).map(function(c){return '<p><b>'+esc(c)+' :</b> '+esc(o[c])+'</p>'}).join("");
    return '<div class="carte" style="overflow-wrap:anywhere">'+(o.photo?'<img src="'+esc(o.photo)+'" alt="">':'')+lignes+(k==="personnes"?'<p><b>Matricule :</b> '+esc(o.matricule)+'</p>':"")+(k==="departements"?membresDe(o.nom):"")+(k==="familles"?'<p><b>Total :</b> '+(o.total||0)+' personne(s)</p>':"")+(lectureSeule()?'':(k==="personnes"?'<button class="lien" data-c="'+o.id+'">Carte PDF</button>':'')+(S[k][1]?'<button class="lien" data-m="'+o.id+'">Modifier</button>':'')+'<button class="lien" data-s="'+o.id+'">Supprimer</button>')+'</div>'}).join("")||'<p class="vide">Rien pour le moment.</p>'+(k==="departements"?'<button class="btn" id="base">Créer Jeunes, Mamans, Papas, Intercession</button>':''))}
- function ouvrir(c){k=c;edit=null;$("accueil").hidden=true;$("travail").hidden=false;$("titre-rub").textContent=IC[c]+" "+S[c][0]+(lectureSeule()?" (lecture seule)":"");
+ function ouvrir(c){k=c;edit=null;seance=null;$("accueil").hidden=true;$("travail").hidden=false;$("titre-rub").textContent=IC[c]+" "+S[c][0]+(lectureSeule()?" (lecture seule)":"");
   f.hidden=!S[c][1]||lectureSeule();f.innerHTML=S[c][1]?def().map(champ).join("")+'<button class="btn">'+(c==="lettre"?"Générer la lettre en PDF":"Enregistrer")+'</button>':"";
-  $("pdf").hidden=$("csv").hidden=(c==="lettre"||c==="membres"||c==="rapport");
+  $("pdf").hidden=$("csv").hidden=(c==="lettre"||c==="membres"||c==="rapport"||c==="presences"||c==="suivi");
   var p=$("periode");p.hidden=!(c==="finances"||c==="rapport");
   if((c==="finances"||c==="rapport")&&!p.options.length){p.add(new Option("Toute la période",""));p.add(new Option("Ce mois-ci","m"));p.add(new Option("Cette année","a"));
    for(var i=1;i<=12;i++){var d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1);p.add(new Option(d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),iso(0).slice(0,0)+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)))}}
@@ -309,6 +382,7 @@ if($("zone")){
   try{if(e.target.value)await setDoc(doc(db,"admins",id),{role:e.target.value,nom:e.target.dataset.n});else await deleteDoc(doc(db,"admins",id));alert("Rôle enregistré.")}catch(x){oups(x)}
   await charger(["admins"]);membres()};
  $("liste").onclick=function(e){var pm=e.target.dataset.p;
+  if((k==="presences"||k==="suivi")&&actionPresence(e.target))return;
   if(e.target.dataset.a||e.target.dataset.rp||e.target.dataset.rs)return actionRapport(e.target);
   if(e.target.dataset.c)return carte(e.target.dataset.c);
   if(e.target.dataset.d){var nv=!delegue(),dl=[{id:"caisse",actif:nv,par:moi.nom,date:iso(0)}];setDoc(doc(db,"delegations","caisse"),{actif:nv,par:moi.nom,date:iso(0)}).then(function(){cache.delegations=dl;trace("Délégation de la caisse",nv?"activée":"retirée");lister()},oups);return}
