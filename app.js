@@ -48,7 +48,7 @@ if(ici==="connexion.html"){
    if(creation){var nom=$("nom").value.trim(),p=$("photo").files[0],ph=p?await pr(p,128,true):"";
     var c=await createUserWithEmailAndPassword(auth,m,$("mdp").value);
     await updateProfile(c.user,{displayName:nom});
-    try{await setDoc(doc(db,"utilisateurs",c.user.uid),{nom:nom,photo:ph,email:m,creeLe:serverTimestamp()})}catch(x){console.error("Profil non enregistré (règles Firestore ?)",x)}
+    try{await setDoc(doc(db,"utilisateurs",c.user.uid),{nom:nom,photo:ph,email:m,creeLe:serverTimestamp(),statut:"En attente"})}catch(x){console.error("Profil non enregistré (règles Firestore ?)",x)}
    }else await signInWithEmailAndPassword(auth,m,$("mdp").value);
    try{var cu=auth.currentUser;await setDoc(doc(db,"journal",Date.now()+"-"+cu.uid.slice(0,4)),{date:new Date().toISOString(),uid:cu.uid,nom:cu.displayName||m,role:"",action:creation?"Création de compte":"Connexion",detail:m})}catch(x){}
    location.replace("index.html");
@@ -56,12 +56,14 @@ if(ici==="connexion.html"){
  return;
 }
 var u=auth.currentUser;
-if(!u){location.replace("connexion.html");return}
+var PUB=["index.html","apropos.html","equipe.html","cultes.html","predications.html","departements.html","contact.html","visiteurs.html"];
+if(!u&&PUB.indexOf(ici)<0){location.replace("connexion.html");return}
 var prof={},adm=false;
-try{var sn=await getDoc(doc(db,"utilisateurs",u.uid));if(sn.exists())prof=sn.data()}catch(e){console.error(e)}
+try{if(u){var sn=await getDoc(doc(db,"utilisateurs",u.uid));if(sn.exists())prof=sn.data()}}catch(e){console.error(e)}
 var role="";try{var ds=await getDoc(doc(db,"admins",u.uid));if(ds.exists())role=ds.data().role||""}catch(e){}
-if(!prof.email)setDoc(doc(db,"utilisateurs",u.uid),{nom:prof.nom||u.displayName||u.email,photo:prof.photo||"",email:u.email,creeLe:prof.creeLe||serverTimestamp()},{merge:true}).catch(function(){});
-mail=u.email;moi={nom:prof.nom||u.displayName||u.email,photo:prof.photo||"",role:role};
+if(u&&!prof.email)setDoc(doc(db,"utilisateurs",u.uid),Object.assign({nom:prof.nom||u.displayName||u.email,photo:prof.photo||"",email:u.email,creeLe:prof.creeLe||serverTimestamp()},sn&&sn.exists()?{}:{statut:"En attente"}),{merge:true}).catch(function(){});
+mail=u?u.email:"";moi={nom:prof.nom||(u?u.displayName||u.email:""),photo:prof.photo||"",role:role};
+if(u&&prof.statut&&prof.statut!=="Actif"){document.body.innerHTML='<div class="conteneur" style="padding:70px 18px;text-align:center"><img src="logo.png" alt="" style="width:90px;margin:0 auto 14px"><h2>'+(prof.statut==="Suspendu"?"Compte suspendu":"Compte en attente de validation")+'</h2><p style="margin:14px 0">'+(prof.statut==="Suspendu"?"Votre accès a été suspendu. Contactez l\'administration de l\'église.":"Merci pour votre inscription. Un responsable doit valider votre compte avant que vous puissiez accéder au site.")+'</p><button class="btn" id="sortir2">Se déconnecter</button></div>';$("sortir2").onclick=function(){signOut(auth).then(function(){location.href="connexion.html"})};return}
 await charger({"index.html":["annonces","evenements","predications"],"cultes.html":["evenements"],"predications.html":["predications"],"departements.html":["departements"]}[ici]||[]);
 
 /* ----- En-tête avec profil ----- */
@@ -70,9 +72,10 @@ var avatar=moi.photo?'<img src="'+esc(moi.photo)+'" alt="">':'<i>'+esc(moi.nom.s
 var h=$("entete");h.className="entete";
 h.innerHTML='<div class="conteneur"><a href="index.html" class="marque"><img src="logo.png" alt=""><span>Cité Évangélique<br>Le Bon Pâturage</span></a><nav class="menu" id="menu">'+pages.map(function(p){return '<a href="'+p[0]+'"'+(p[0]===ici?' class="actif"':'')+'>'+p[1]+'</a>'}).join("")+
  '</nav><details class="profil"><summary>'+avatar+'<span>'+esc(moi.nom)+'</span></summary><div><b>'+esc(moi.nom)+'</b><small>'+esc(mail)+'</small><label>Changer ma photo<input type="file" id="maphoto" accept="image/*" hidden></label>'+(moi.role?'<a href="admin.html">Espace de gestion</a>':'')+'<button id="sortir">Déconnexion</button></div></details><button class="burger" id="burger" aria-label="Menu">☰</button></div>';
+if(!u){h.querySelector(".profil").outerHTML='<a class="btn" href="connexion.html" style="padding:8px 18px;margin-left:auto;font-size:14px">Connexion</a>'}
 $("burger").onclick=function(){$("menu").classList.toggle("ouvert")};
-$("sortir").onclick=function(){signOut(auth).then(function(){location.href="connexion.html"})};
-$("maphoto").onchange=function(){reduire(this.files[0],128,true,function(p){setDoc(doc(db,"utilisateurs",u.uid),{nom:moi.nom,photo:p,email:mail,creeLe:serverTimestamp()},{merge:true}).then(function(){location.reload()},function(){alert("Photo non enregistrée (vérifiez les règles Firestore).")})})};
+if(u)$("sortir").onclick=function(){signOut(auth).then(function(){location.href="connexion.html"})};
+if(u)$("maphoto").onchange=function(){reduire(this.files[0],128,true,function(p){setDoc(doc(db,"utilisateurs",u.uid),{nom:moi.nom,photo:p,email:mail,creeLe:serverTimestamp()},{merge:true}).then(function(){location.reload()},function(){alert("Photo non enregistrée (vérifiez les règles Firestore).")})})};
 var pied=$("pied");pied.className="pied";
 pied.innerHTML='<b>CITÉ ÉVANGÉLIQUE LE BON PÂTURAGE – AGRÉABLE ASILE</b><br>Compassion · Amour · Enseignement<br>Mardi et jeudi 16h · Vendredi 22h · Dimanche 08h<br>Bloc Kasavubu 1, avenue Kafaya · +243 974 105 575 · +243 993 308 371<br>© '+new Date().getFullYear()+' · Site réalisé par Singandu Academia';
 
@@ -139,24 +142,24 @@ if($("zone")){
   personnes:["Membres de l'église (fiches)",[["nom","Nom","text"],["postnom","Postnom","text",0,1],["prenom","Prénom","text"],["sexe","Sexe","select",["Masculin","Féminin"]],["naissance","Naissance (date)","date",0,1],["telephone","Téléphone","text",0,1],["famille","Famille","select",function(){return ["—"].concat(lire("familles",[]).map(function(f){return f.numero+" · "+f.nom}))}],["departement","Département","select",function(){return ["—"].concat(lire("departements",[]).map(function(d){return d.nom}))}],["fonction","Fonction ou service","text",0,1],["statut","Statut","select",["Actif","Nouveau","Transféré","Archivé"]],["dateIntegration","Intégration (date)","date",0,1],["fichier","Photo","file",0,1]]],
   documents:["Documents",[["titre","Titre","text"],["categorie","Catégorie","select",["Procès-verbal","Rapport","Programme","Autre"]],["date","Date","date"],["lien","Lien du document (Drive, PDF…)","url"]]],
   materiel:["Matériel et instruments",[["titre","Nom du bien","text"],["categorie","Catégorie","select",["Instrument de musique","Sonorisation","Mobilier","Autre"]],["quantite","Quantité","number"],["etat","État","select",["Bon","À réparer","Hors service"]],["date","Date d'acquisition","date",0,1],["texte","Remarques","area",0,1]]],
-  finances:["Caisse et offrandes",[["type","Type","select",["Offrande","Dîme","Cotisation","Contribution","Don","Dépense"]],["membre","Membre, donateur ou bénéficiaire","text",0,1],["montant","Montant","number"],["devise","Devise","select",["FC","USD"]],["date","Date","date"],["texte","Note","area",0,1]]],
-  familles:["Familles et membres",[["numero","N° de famille (automatique si vide)","text",0,1],["nom","Nom de la famille","text"],["chef","Chef de famille (nom et prénoms)","text"],["epouse","Épouse","text",0,1],["quartier","Quartier ou commune","text"],["adresse","Adresse","text",0,1],["telephone","Téléphone","text",0,1],["hommes","Hommes","number",0,1],["femmes","Femmes","number",0,1],["garcons","Garçons","number",0,1],["filles","Filles","number",0,1],["dateEntree","Date d'entrée dans l'église","date",0,1],["statut","Statut","select",["Actif","Nouveau","Transféré","Décédé"]],["texte","Observations","area",0,1]]],
+  finances:["Caisse et offrandes",[["type","Type","select",["Offrande","Dîme","Cotisation","Contribution","Don","Dépense"]],["membre","Membre, donateur ou bénéficiaire","text",0,1],["montant","Montant","number"],["devise","Devise","select",["FC","USD"]],["date","Date","date"],["rattache","Rattaché à (culte, événement, département…)","text",0,1],["justificatif","Lien du justificatif (photo ou document)","url",0,1],["texte","Note","area",0,1]]],
+  familles:["Familles et membres",[["numero","N° de famille (automatique si vide)","text",0,1],["nom","Nom de la famille","text"],["chef","Chef de famille (nom et prénoms)","text"],["epouse","Épouse","text",0,1],["quartier","Quartier ou commune","text"],["adresse","Adresse","text",0,1],["telephone","Téléphone","text",0,1],["hommes","Hommes","number",0,1],["femmes","Femmes","number",0,1],["garcons","Garçons","number",0,1],["filles","Filles","number",0,1],["dateEntree","Date d'entrée dans l'église","date",0,1],["statut","Statut","select",["Actif","Nouveau","Transféré","Décédé","Archivé"]],["texte","Observations","area",0,1]]],
   presences:["Liste de présence"],suivi:["Suivi des membres (zones)"],
-  visiteurs:["Visiteurs à accueillir"],messages:["Messages et prières"],membres:["Comptes et rôles"],journal:["Journal d'activités"],
+  visiteurs:["Visiteurs à accueillir"],messages:["Messages et prières"],membres:["Comptes et rôles"],sauvegarde:["Sauvegarde complète"],journal:["Journal d'activités"],
   rapport:["Rapport et synthèse"],
   lettre:["Lettre officielle (PDF)",[["destinataire","Destinataire","text"],["objet","Objet","text"],["texte","Texte de la lettre","area"],["signataire","Signataire (nom et fonction)","text"]]]
  };
- var IC={annonces:"📣",evenements:"📅",predications:"🎙️",departements:"👥",documents:"📄",materiel:"🎸",finances:"💰",visiteurs:"🙋",messages:"✉️",membres:"🔑",lettre:"📝",rapport:"📊",familles:"👨‍👩‍👧",personnes:"🪪",journal:"🧾",presences:"✅",suivi:"🚦"};
+ var IC={annonces:"📣",evenements:"📅",predications:"🎙️",departements:"👥",documents:"📄",materiel:"🎸",finances:"💰",visiteurs:"🙋",messages:"✉️",membres:"🔑",lettre:"📝",rapport:"📊",familles:"👨‍👩‍👧",personnes:"🪪",journal:"🧾",presences:"✅",suivi:"🚦",sauvegarde:"💾"};
  var PERM={pasteur:["annonces","evenements","predications","departements","documents","visiteurs","messages","familles","personnes","presences","suivi","finances","rapport","lettre"],tresorier:["finances","rapport","lettre"],secretaire:["familles","personnes","presences","suivi","lettre"]};
  var OK=Object.keys(S).filter(function(c){return moi.role==="admin"?true:PERM[moi.role].indexOf(c)>-1});
- var lst=OK.filter(function(c){return c!=="lettre"&&c!=="membres"&&c!=="rapport"&&c!=="suivi"}).concat(["rapports"],moi.role==="admin"?["utilisateurs","admins"]:[],OK.indexOf("finances")>-1?["delegations"]:[],OK.indexOf("personnes")>-1?["familles","departements"]:[]);
+ var lst=OK.filter(function(c){return c!=="lettre"&&c!=="membres"&&c!=="rapport"&&c!=="suivi"&&c!=="sauvegarde"}).concat(["rapports"],moi.role==="admin"?["utilisateurs","admins"]:[],OK.indexOf("finances")>-1?["delegations","clotures"]:[],OK.indexOf("personnes")>-1?["familles","departements"]:[]);
  await charger(lst.filter(function(x,i){return lst.indexOf(x)===i}));
  $("etat").hidden=true;$("zone").hidden=false;
  var k="",edit=null,f=$("f"),HS={fillColor:[20,13,8],textColor:[232,197,71]};
  var dateDe=function(o){return o.date||o.dateVisite||(/^\d{10,}$/.test(o.id)?new Date(+o.id).toISOString().slice(0,10):"")},delegue=function(){var d=lire("delegations",[]).filter(function(x){return x.id==="caisse"})[0];return !!(d&&d.actif)},lectureSeule=function(){return k==="finances"&&moi.role==="pasteur"&&!delegue()},def=function(){return S[k][1]},nb=function(x){return Number(x||0).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g," ")};
  var tri=function(l){return l.sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))})};
  var filtre=function(l,p){var m=p==="m"?iso(0).slice(0,7):p==="a"?iso(0).slice(0,4):p;return m?l.filter(function(o){return String(dateDe(o)).indexOf(m)===0}):l};
- function totaux(l){var t={},s={};l.forEach(function(o){var d=o.devise,q=o.type==="Dépense"?-1:1,m=Number(o.montant)||0;t[o.type+" · "+d]=(t[o.type+" · "+d]||0)+m;s[d]=(s[d]||0)+q*m});return{t:t,s:s}}
+ function totaux(l){var t={},s={};l.filter(function(o){return o.statut!=="Annulée"&&o.statut!=="À valider"}).forEach(function(o){var d=o.devise,q=o.type==="Dépense"?-1:1,m=Number(o.montant)||0;t[o.type+" · "+d]=(t[o.type+" · "+d]||0)+m;s[d]=(s[d]||0)+q*m});return{t:t,s:s}}
  function bilan(l,lib){var x=totaux(l);return '<div class="carte bilan"><h3>Bilan de la caisse · '+esc(lib)+'</h3>'+(Object.keys(x.t).map(function(c){return '<p>'+esc(c)+' : <b>'+nb(x.t[c])+'</b></p>'}).join("")||'<p class="vide">Aucune opération.</p>')+Object.keys(x.s).map(function(d){return '<p class="solde">Solde '+esc(d)+' : <b>'+nb(x.s[d])+'</b></p>'}).join("")+'</div>'}
  /* --- PDF avec en-tête de l'église --- */
  var script=function(src){return new Promise(function(ok,ko){var e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=ko;document.head.appendChild(e)})};
@@ -250,7 +253,7 @@ if($("zone")){
   d.setFontSize(10);d.text("Responsable : "+moi.nom,15,y);d.text("Mise à jour : "+new Date().toLocaleDateString("fr-FR"),15,y+7);d.text("Le Pasteur",150,y);d.line(140,y+22,190,y+22);
   pied(d);d.save("fiche-familles.pdf")}
  /* --- Présences et suivi --- */
- var ENF=13,JEU=35,seance=null,ACTS=["Culte d'enseignement","Veillée des héros","Culte d'action de grâce","Réunion de département","Autre activité"],LIB={enfant:"Enfant",jeune:"Jeune",homme:"Homme",femme:"Femme",nc:"Non classé"};
+ var corr=null,ENF=13,JEU=35,seance=null,ACTS=["Culte d'enseignement","Veillée des héros","Culte d'action de grâce","Réunion de département","Autre activité"],LIB={enfant:"Enfant",jeune:"Jeune",homme:"Homme",femme:"Femme",nc:"Non classé"};
  var actifs=function(){return lire("personnes",[]).filter(function(p){return p.statut!=="Archivé"&&p.statut!=="Transféré"}).sort(function(a,b){return String(a.nom).localeCompare(String(b.nom))})};
  function cat(p){var a=p.naissance?Math.floor((Date.now()-new Date(p.naissance+"T12:00"))/31557600000):-1,g=p.sexe==="Féminin"?"F":p.sexe==="Masculin"?"M":"";
   if(a<0||!g)return "nc";if(a<ENF)return "enfant";if(a<=JEU)return "jeune";return g==="M"?"homme":"femme"}
@@ -293,6 +296,7 @@ if($("zone")){
  function kpis(){var c=[],F=lire("finances",[]),fam=lire("familles",[]),bil=function(x){return Object.keys(x).map(function(d){return nb(x[d])+" "+d}).join(" · ")||"0"};
   if(OK.indexOf("finances")>-1)c.push(["En caisse",bil(totaux(F).s),"solde total"],["Ce mois-ci",bil(totaux(filtre(F,"m")).s),"entrées moins dépenses"],["Cette année",bil(totaux(filtre(F,"a")).s),"bilan annuel"]);
   if(OK.indexOf("familles")>-1)c.push(["Familles",String(fam.length),"enregistrées"],["Personnes",String(somme(fam,"total")),"recensées"]);
+  if(moi.role==="admin"){var np=lire("utilisateurs",[]).filter(function(x){return x.statut==="En attente"}).length;if(np)c.push(["Comptes à valider",String(np),"voir Comptes et rôles"])}
   if(OK.indexOf("presences")>-1){var zn=zones();if(zn)c.push(["Zone rouge",String(zn.rouge.length),"membres à visiter"],["Zone verte",String(zn.vert.length),"membres fidèles"])}
   if(OK.indexOf("personnes")>-1)c.push(["Membres inscrits",String(lire("personnes",[]).length),"fiches individuelles"]);
   if(OK.indexOf("materiel")>-1){var mt=lire("materiel",[]);c.push(["Matériel à réparer",String(mt.filter(function(o){return o.etat&&o.etat!=="Bon"}).length),"sur "+mt.length+" ligne(s)"])}
@@ -340,7 +344,7 @@ if($("zone")){
   if(rp){var o=sv.filter(function(x){return x.id===rp})[0];pdfRapport({titre:o.titre,ph:o.texte.split("\n"),tb:(o.chiffres||[]).map(function(x){return x.split("|")})})}
   if(rs&&confirm("Supprimer ce rapport enregistré ?")){garder("rapports",sv.filter(function(x){return x.id!==rs}));lister()}}
  /* --- Navigation --- */
- function tuile(c){var n=S[c][1]&&c!=="lettre"||c==="visiteurs"||c==="messages"?lire(c,[]).length+" enregistré(s)":c==="membres"?"Gérer les accès":c==="rapport"?"Synthèse et export":c==="presences"?"Faire l'appel":c==="suivi"?"Zones rouge et verte":"Rédiger";
+ function tuile(c){var n=S[c][1]&&c!=="lettre"||c==="visiteurs"||c==="messages"?lire(c,[]).length+" enregistré(s)":c==="membres"?"Gérer les accès":c==="rapport"?"Synthèse et export":c==="presences"?"Faire l'appel":c==="suivi"?"Zones rouge et verte":c==="sauvegarde"?"Télécharger les données":"Rédiger";
   return '<a class="tuile" href="#'+c+'"><span>'+IC[c]+'</span><b>'+S[c][0]+'</b><small>'+n+'</small></a>'}
  function accueil(){k="";$("travail").hidden=true;$("accueil").hidden=false;
   var fin=OK.indexOf("finances")>-1;
@@ -348,17 +352,28 @@ if($("zone")){
  function champ(c){var r=c[4]?"":" required",n=c[0],t=c[2],h;
   h=t==="area"?'<textarea name="'+n+'"'+r+'></textarea>':t==="select"?'<select name="'+n+'">'+(typeof c[3]==="function"?c[3]():c[3]).map(function(o){return '<option>'+esc(o)+'</option>'}).join("")+'</select>':t==="file"?'<input name="fichier" type="file" accept="image/*">':'<input name="'+n+'" type="'+t+'"'+(t==="number"?' step="any" min="0"':'')+r+'>';
   return '<label>'+c[1]+h+'</label>'}
- function membres(){var us=lire("utilisateurs",[]),ad=lire("admins",[]);
+ function membres(){var us=lire("utilisateurs",[]).sort(function(a,b){return (b.statut==="En attente")-(a.statut==="En attente")}),ad=lire("admins",[]);
   $("liste").innerHTML=us.map(function(x){var r=(ad.filter(function(a){return a.id===x.id})[0]||{}).role||"";
-   return '<div class="carte" style="overflow-wrap:anywhere"><h3>'+esc(x.nom)+'</h3><p>'+esc(x.email||"e-mail inconnu")+'</p><select data-r="'+esc(x.id)+'" data-n="'+esc(x.nom)+'">'+[["","Membre simple"],["pasteur","Pasteur"],["tresorier","Trésorier"],["secretaire","Secrétaire"],["admin","Administrateur"]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===r?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select> <button class="lien" data-p="'+esc(x.email||"")+'">Lien de mot de passe</button></div>'}).join("")||'<p class="vide">Aucun membre.</p>'}
- function lister(){if(k==="presences")return vuePresence();if(k==="suivi")return vueSuivi();if(k==="membres")return membres();if(k==="rapport")return vueRapport();if(k==="lettre"){$("liste").innerHTML="";return}
+   return '<div class="carte" style="overflow-wrap:anywhere"><h3>'+esc(x.nom)+'</h3><p>'+esc(x.email||"e-mail inconnu")+'</p><select data-r="'+esc(x.id)+'" data-n="'+esc(x.nom)+'">'+[["","Membre simple"],["pasteur","Pasteur"],["tresorier","Trésorier"],["secretaire","Secrétaire"],["admin","Administrateur"]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===r?' selected':'')+'>'+o[1]+'</option>'}).join("")+'</select> <p class="date">Statut : <b>'+esc(x.statut||"Actif")+'</b></p>'+(x.statut==="En attente"?'<button class="btn" data-st="Actif|'+esc(x.id)+'">Valider le compte</button> ':x.statut==="Suspendu"?'<button class="lien" data-st="Actif|'+esc(x.id)+'">Réactiver</button> ':'<button class="lien" data-st="Suspendu|'+esc(x.id)+'">Suspendre</button> ')+'<button class="lien" data-p="'+esc(x.email||"")+'">Lien de mot de passe</button></div>'}).join("")||'<p class="vide">Aucun membre.</p>'}
+ var cloture=function(d){return lire("clotures",[]).some(function(x){return x.id===String(d||"").slice(0,7)})};
+ var moisSel=function(){var v=$("periode").value;return v==="m"?iso(0).slice(0,7):/^\d{4}-\d{2}$/.test(v)?v:""};
+ function finLigne(o){return '<p><b>N° :</b> '+esc(o.numero||"—")+' · <b>'+esc(o.statut||"Enregistrée")+'</b>'+(o.motif?' ('+esc(o.motif)+')':'')+(o.remplace?' · remplace '+esc(o.remplace):'')+'</p>'}
+ function valider(o){return k==="finances"&&o.statut==="À valider"&&(moi.role==="admin"||moi.role==="pasteur")&&o.auteur!==moi.nom?'<button class="lien" data-v="'+o.id+'">Valider la dépense</button>':""}
+ function actions(o){if(k==="finances")return o.statut==="Annulée"?"":'<button class="lien" data-k="'+o.id+'">Corriger</button><button class="lien" data-n="'+o.id+'">Annuler</button>';
+  if(k==="personnes"||k==="familles")return(k==="personnes"?'<button class="lien" data-c="'+o.id+'">Carte PDF</button>':"")+'<button class="lien" data-m="'+o.id+'">Modifier</button>'+(o.statut==="Archivé"?"":'<button class="lien" data-ar="'+o.id+'">Archiver</button>');
+  return(S[k][1]?'<button class="lien" data-m="'+o.id+'">Modifier</button>':"")+'<button class="lien" data-s="'+o.id+'">Supprimer</button>'}
+ function vueSauvegarde(){$("liste").innerHTML='<div class="carte" style="grid-column:1/-1"><h3>Sauvegarde complète</h3><p>Télécharge un fichier avec toutes les données de l\'église : membres, familles, caisse, présences, prédications, journal… À faire chaque semaine et à conserver hors du site (Google Drive, clé USB).</p><button class="btn" data-bk="1">Télécharger la sauvegarde</button></div>'}
+ async function sauvegarder(){var noms=["annonces","evenements","predications","departements","documents","materiel","familles","personnes","finances","clotures","presences","rapports","delegations","messages","visiteurs","utilisateurs","admins","journal"],tout={};
+  for(var i=0;i<noms.length;i++){try{var sn=await getDocs(collection(db,noms[i]));tout[noms[i]]=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o})}catch(e){tout[noms[i]]="inaccessible"}}
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({date:new Date().toISOString(),par:moi.nom,donnees:tout},null,1)],{type:"application/json"}));a.download="sauvegarde-bon-paturage-"+iso(0)+".json";a.click();trace("Sauvegarde complète","")}
+ function lister(){if(k==="sauvegarde")return vueSauvegarde();if(k==="presences")return vuePresence();if(k==="suivi")return vueSuivi();if(k==="membres")return membres();if(k==="rapport")return vueRapport();if(k==="lettre"){$("liste").innerHTML="";return}
   var tous=lire(k,[]),l=tri(k==="finances"?filtre(tous,$("periode").value):tous);
-  $("liste").innerHTML=(k==="finances"&&l.length?bilan(l,$("periode").selectedOptions[0].text):"")+(k==="finances"&&(moi.role==="admin"||moi.role==="tresorier")?'<div class="carte" style="grid-column:1/-1"><b>Délégation de la caisse :</b> '+(delegue()?"le pasteur peut saisir et modifier les opérations.":"le pasteur consulte seulement (lecture seule).")+' <button class="lien" data-d="1">'+(delegue()?"Retirer la délégation":"Déléguer au pasteur")+'</button><br><small>L\'administrateur a toujours accès à la caisse.</small></div>':"")+(k==="familles"&&l.length?denombrement(l):"")+(l.map(function(o){
+  $("liste").innerHTML=(k==="finances"&&l.length?bilan(l,$("periode").selectedOptions[0].text):"")+(k==="finances"&&(moi.role==="admin"||moi.role==="tresorier")?'<div class="carte" style="grid-column:1/-1"><b>Délégation de la caisse :</b> '+(delegue()?"le pasteur peut saisir et modifier les opérations.":"le pasteur consulte seulement (lecture seule).")+' <button class="lien" data-d="1">'+(delegue()?"Retirer la délégation":"Déléguer au pasteur")+'</button><br><small>L\'administrateur a toujours accès à la caisse.</small><br><b>Clôture mensuelle :</b> '+(moisSel()?(cloture(moisSel())?"le mois "+moisSel()+" est clôturé.":'<button class="lien" data-cl="'+moisSel()+'">Clôturer '+moisSel()+'</button>'):"choisissez un mois précis dans la période pour le clôturer.")+'</div>':"")+(k==="familles"&&l.length?denombrement(l):"")+(l.map(function(o){
    var lignes=S[k][1]?def().map(function(c){return c[2]==="file"||o[c[0]]==null||o[c[0]]===""?"":'<p><b>'+esc(c[1].split(" ")[0])+' :</b> '+esc(o[c[0]])+'</p>'}).join(""):Object.keys(o).filter(function(c){return c!=="id"}).map(function(c){return '<p><b>'+esc(c)+' :</b> '+esc(o[c])+'</p>'}).join("");
-   return '<div class="carte" style="overflow-wrap:anywhere">'+(o.photo?'<img src="'+esc(o.photo)+'" alt="">':'')+lignes+(k==="personnes"?'<p><b>Matricule :</b> '+esc(o.matricule)+'</p>':"")+(k==="departements"?membresDe(o.nom):"")+(k==="familles"?'<p><b>Total :</b> '+(o.total||0)+' personne(s)</p>':"")+(lectureSeule()?'':(k==="personnes"?'<button class="lien" data-c="'+o.id+'">Carte PDF</button>':'')+(S[k][1]?'<button class="lien" data-m="'+o.id+'">Modifier</button>':'')+'<button class="lien" data-s="'+o.id+'">Supprimer</button>')+'</div>'}).join("")||'<p class="vide">Rien pour le moment.</p>'+(k==="departements"?'<button class="btn" id="base">Créer Jeunes, Mamans, Papas, Intercession</button>':''))}
- function ouvrir(c){k=c;edit=null;seance=null;$("accueil").hidden=true;$("travail").hidden=false;$("titre-rub").textContent=IC[c]+" "+S[c][0]+(lectureSeule()?" (lecture seule)":"");
+   return '<div class="carte" style="overflow-wrap:anywhere">'+(o.photo?'<img src="'+esc(o.photo)+'" alt="">':'')+lignes+(k==="personnes"?'<p><b>Matricule :</b> '+esc(o.matricule)+'</p>':"")+(k==="departements"?membresDe(o.nom):"")+(k==="familles"?'<p><b>Total :</b> '+(o.total||0)+' personne(s)</p>':"")+(k==="finances"?finLigne(o):"")+valider(o)+(lectureSeule()?'':actions(o))+'</div>'}).join("")||'<p class="vide">Rien pour le moment.</p>'+(k==="departements"?'<button class="btn" id="base">Créer Jeunes, Mamans, Papas, Intercession</button>':''))}
+ function ouvrir(c){k=c;edit=null;seance=null;corr=null;$("accueil").hidden=true;$("travail").hidden=false;$("titre-rub").textContent=IC[c]+" "+S[c][0]+(lectureSeule()?" (lecture seule)":"");
   f.hidden=!S[c][1]||lectureSeule();f.innerHTML=S[c][1]?def().map(champ).join("")+'<button class="btn">'+(c==="lettre"?"Générer la lettre en PDF":"Enregistrer")+'</button>':"";
-  $("pdf").hidden=$("csv").hidden=(c==="lettre"||c==="membres"||c==="rapport"||c==="presences"||c==="suivi");
+  $("pdf").hidden=$("csv").hidden=(c==="lettre"||c==="membres"||c==="rapport"||c==="presences"||c==="suivi"||c==="sauvegarde");
   var p=$("periode");p.hidden=!(c==="finances"||c==="rapport");
   if((c==="finances"||c==="rapport")&&!p.options.length){p.add(new Option("Toute la période",""));p.add(new Option("Ce mois-ci","m"));p.add(new Option("Cette année","a"));
    for(var i=1;i<=12;i++){var d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1);p.add(new Option(d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),iso(0).slice(0,0)+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)))}}
@@ -371,6 +386,10 @@ if($("zone")){
  f.onsubmit=function(e){e.preventDefault();if(k==="lettre")return lettre();if(lectureSeule())return;
   var l=lire(k,[]),o=l.filter(function(x){return x.id===edit})[0]||{id:String(Date.now())},p=null;
   def().forEach(function(c){if(c[2]==="file"){p=f.elements.fichier.files[0];return}var v=f.elements[c[0]].value.trim();o[c[0]]=c[2]==="number"?Number(v):v});
+  if(k==="finances"){if(cloture(o.date))return alert("Ce mois est clôturé : aucune opération ne peut y être enregistrée.");
+   var mn=0,an=new Date().getFullYear();l.forEach(function(x){var q=String(x.numero||"").split("-");if(q[1]==String(an))mn=Math.max(mn,parseInt(q[2])||0)});
+   o.numero="T-"+an+"-"+("0000"+(mn+1)).slice(-4);o.statut=o.type==="Dépense"?"À valider":"Enregistrée";o.auteur=moi.nom;
+   if(corr){var ov=l.filter(function(x){return x.id===corr})[0];if(ov){ov.statut="Annulée";ov.motif="Corrigée par "+o.numero;ov.annuleePar=moi.nom;ov.annuleeLe=iso(0);o.remplace=ov.numero}corr=null}}
   if(k==="personnes"&&!o.matricule){var mq=0;l.forEach(function(x){mq=Math.max(mq,parseInt(String(x.matricule||"").replace(/\D/g,""))||0)});o.matricule="BP-"+("0000"+(mq+1)).slice(-4);o.assemblee="Centrale"}
   if(k==="familles"){o.total=(o.hommes||0)+(o.femmes||0)+(o.garcons||0)+(o.filles||0);o.assemblee=o.assemblee||"Centrale";
    if(!o.numero){var mx=0;l.forEach(function(x){mx=Math.max(mx,parseInt(String(x.numero||"").replace(/\D/g,""))||0)});o.numero="F-"+("00"+(mx+1)).slice(-3)}}
@@ -388,7 +407,14 @@ if($("zone")){
   if(e.target.dataset.d){var nv=!delegue(),dl=[{id:"caisse",actif:nv,par:moi.nom,date:iso(0)}];setDoc(doc(db,"delegations","caisse"),{actif:nv,par:moi.nom,date:iso(0)}).then(function(){cache.delegations=dl;trace("Délégation de la caisse",nv?"activée":"retirée");lister()},oups);return}
   if(pm!==undefined){if(!pm)return alert("E-mail inconnu : ce membre doit d'abord se reconnecter.");sendPasswordResetEmail(auth,pm).then(function(){alert("Lien envoyé à "+pm)},function(x){alert(msg(x))});return}
   if(e.target.id==="base"){garder("departements",["Jeunes","Mamans","Papas","Intercession"].map(function(n,i){return{id:"d"+(i+1),nom:n,description:"",responsable:"",membres:""}}));lister();return}
-  var s=e.target.dataset.s,m=e.target.dataset.m,l=lire(k,[]);
+  var s=e.target.dataset.s,m=e.target.dataset.m,l=lire(k,[]),dv=e.target.dataset,fx=function(i){return l.filter(function(x){return x.id===i})[0]};
+  if(dv.bk){sauvegarder();return}
+  if(dv.st){var pa=dv.st.split("|");if(pa[1]===u.uid)return alert("Vous ne pouvez pas modifier votre propre compte.");setDoc(doc(db,"utilisateurs",pa[1]),{statut:pa[0]},{merge:true}).then(function(){(cache.utilisateurs||[]).forEach(function(x){if(x.id===pa[1])x.statut=pa[0]});trace("Compte "+pa[0],pa[1]);membres()},oups);return}
+  if(dv.cl){var mc=dv.cl,tx=totaux(filtre(lire("finances",[]),mc));if(!confirm("Clôturer "+mc+" ? Plus aucune opération ne pourra y être ajoutée ni modifiée."))return;setDoc(doc(db,"clotures",mc),{mois:mc,par:moi.nom,date:iso(0),soldes:JSON.stringify(tx.s)}).then(function(){cache.clotures=lire("clotures",[]).concat([{id:mc,mois:mc}]);trace("Clôture du mois",mc);lister()},oups);return}
+  if(dv.v){var ov=fx(dv.v);ov.statut="Validée";ov.validePar=moi.nom;ov.valideLe=iso(0);garder(k,l);lister();return}
+  if(dv.n){var on=fx(dv.n);if(cloture(on.date))return alert("Ce mois est clôturé.");var mt=prompt("Motif de l'annulation (obligatoire) :");if(!mt)return;on.statut="Annulée";on.motif=mt;on.annuleePar=moi.nom;on.annuleeLe=iso(0);garder(k,l);lister();return}
+  if(dv.k){var oc=fx(dv.k);if(cloture(oc.date))return alert("Ce mois est clôturé.");corr=oc.id;def().forEach(function(c){if(f.elements[c[0]])f.elements[c[0]].value=oc[c[0]]==null?"":oc[c[0]]});f.scrollIntoView();return}
+  if(dv.ar){if(!confirm("Archiver cette fiche ? Elle n'est pas supprimée."))return;fx(dv.ar).statut="Archivé";garder(k,l);lister();return}
   if(s&&confirm("Supprimer ?")){garder(k,l.filter(function(x){return x.id!==s}));lister()}
   if(m){var o=l.filter(function(x){return x.id===m})[0];edit=m;def().forEach(function(c){if(f.elements[c[0]])f.elements[c[0]].value=o[c[0]]==null?"":o[c[0]]});f.scrollIntoView()}};
  route();
